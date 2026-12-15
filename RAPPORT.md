@@ -45,7 +45,7 @@ les changements à `main`.
   `@grekszadalma` a [approuvé avec le commentaire « ok for me »](https://github.com/LuBoys/vincytasks/pull/3#pullrequestreview-6349959391),
   puis la PR a été fusionnée.
 - [PR n°4 : test d'échec et nouveau pipeline](https://github.com/LuBoys/vincytasks/pull/4) :
-  elle regroupe le rapport et les améliorations du pipeline ; sa revue et sa fusion restent à faire.
+  elle regroupe le rapport, les améliorations du pipeline et le test de blocage de la fusion.
 
 Approbation de `@khiyou` et fusion de la PR de priorité :
 
@@ -74,8 +74,8 @@ $ .venv/bin/pytest -q
 17 passed in 0.07s
 ```
 
-Les 17 tests passent et Ruff ne trouve pas d'erreur. Les tests en Python 3.11 et 3.12
-sont aussi prévus dans la matrice GitHub.
+Les 17 tests passent et Ruff ne trouve pas d'erreur. Sur GitHub Actions, les 17 tests
+passent aussi pour Python 3.11 et Python 3.12.
 
 ### Premier pipeline et test en echec
 
@@ -103,25 +103,48 @@ est revenue au vert.
 
 ### Deux jobs, rapports et cache
 
-Le nouveau pipeline est configuré pour que Ruff passe d'abord, puis que les tests tournent
-en Python 3.11 et 3.12. Chaque version conserve son rapport JUnit, même en cas d'échec.
-Le cache `pip` prend en compte `requirements.txt` et `requirements-dev.txt`.
+Le nouveau pipeline lance Ruff d'abord, puis les tests en Python 3.11 et 3.12. Les
+deux versions ont chacune réussi les 17 tests et produit un rapport JUnit. Un rapport
+est aussi envoyé quand les tests échouent, sauf si le job est annulé avant les tests.
+Le cache `pip` utilise `requirements.txt` et `requirements-dev.txt` pour sa clé.
+
+![Ruff et tests Python 3.11 et 3.12 réussis sur GitHub Actions](captures/matrice-succes.jpg)
+
+J'ai relevé la durée de l'étape d'installation des dépendances sur les executions :
 
 | Installation des dépendances | Durée observée |
 |---|---|
-| Sans cache | 5 secondes |
-| Premier passage avec cache | A mesurer sur GitHub |
-| Deuxième passage avec cache | A mesurer sur GitHub |
+| Ancien pipeline sans cache, Python 3.12 | 5 secondes |
+| Premier passage avec cache, Python 3.12 | 4 secondes |
+| Deuxième passage avec cache, Python 3.12 | 2 secondes |
+| Premier passage avec cache, Python 3.11 | 3 secondes |
+| Deuxième passage avec cache, Python 3.11 | 3 secondes |
 
-Les durées avec cache et les resultats GitHub des deux versions de Python seront ajoutés
-après les exécutions.
+[Premier passage](https://github.com/LuBoys/vincytasks/actions/runs/49557629465/attempts/1) :
+les caches sont créés. [Deuxième passage](https://github.com/LuBoys/vincytasks/actions/runs/49557629465/attempts/2) :
+les logs indiquent que les caches sont retrouvés et restaurés. Sur ces passages,
+l'installation de Python 3.12 est passée de 4 à 2 secondes ; celle de Python 3.11 est
+restée à 3 secondes. Les durées sont arrondies à la seconde et peuvent varier.
 
 ### Controles obligatoires et badge
 
 La règle GitHub de `main` demande les trois contrôles `Lint (ruff)`,
-`Tests (Python 3.11)` et `Tests (Python 3.12)`, avec une branche à jour. La capture d'une
-PR bloquée par un test en échec reste à faire après leur première exécution.
+`Tests (Python 3.11)` et `Tests (Python 3.12)`, avec une branche à jour. Pour verifier
+le blocage, j'ai de nouveau changé temporairement le résultat attendu de `test_health`
+de `ok` à `ko`. [Cette exécution](https://github.com/LuBoys/vincytasks/actions/runs/49558325333)
+a échoué en Python 3.12 ; Python 3.11 a été annulé automatiquement par la matrice,
+et Ruff est resté au vert. Le rapport `rapport-tests-3.12` a bien été conservé : il
+contient 17 tests, dont 1 en échec.
 
+![Matrice GitHub Actions avec un test en échec](captures/matrice-echec.jpg)
+
+La PR avait reçu une approbation, mais le bouton **Merge pull request** restait grisé
+car les contrôles obligatoires n'étaient pas tous réussis :
+
+![Approbation présente et fusion bloquée par les contrôles](captures/fusion-bloquee.jpg)
+
+J'ai ensuite annulé le changement du test avec `git revert` pour remettre `ok`.
+L'approbation précédente doit être renouvelée après l'ajout de nouveaux commits.
 Un badge CI et l'annulation des anciennes exécutions sur une même branche ont été ajoutés.
 Le badge reflète l'état du workflow disponible sur GitHub.
 
@@ -130,8 +153,8 @@ Le badge reflète l'état du workflow disponible sur GitHub.
 - La règle de protection devait cibler `main` pour être appliquée.
 - Le code de départ a dû passer par une pull request car la protection était déjà active.
 - Les relecteurs devaient accepter leur invitation pour pouvoir approuver les changements.
-- Le nouveau pipeline doit être exécuté avant de mesurer le cache et de verifier les
-  contrôles obligatoires.
+- Le test d'un échec annule une partie de la matrice : il faut regarder chaque job
+  pour distinguer un test raté d'un job annulé.
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
