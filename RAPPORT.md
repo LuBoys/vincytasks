@@ -27,7 +27,14 @@ que les changements doivent passer par une pull request.
 
 - Première exécution sans cache : le job a duré 16 secondes, dont 5 secondes pour
   installer les dépendances avec `pip`.
-- Échec volontaire d'un test : délai de détection et analyse à compléter après le test.
+- Échec volontaire : `test_health` attendait `ko` alors que l'application répondait `ok`.
+  Les logs affichent `AssertionError: assert 'ok' == 'ko'`.
+- Délai de détection : environ 22 secondes entre la fin du push et la constatation de
+  l'échec sur GitHub. Un retour rapide aide l'équipe à corriger l'erreur avant de poursuivre
+  d'autres changements sur une base cassée.
+- Le changement volontaire a été annulé avec `git revert` et le pipeline est revenu au vert.
+- [Exécution en échec](https://github.com/LuBoys/vincytasks/actions/runs/49530030955) ·
+  [exécution après correction](https://github.com/LuBoys/vincytasks/actions/runs/49536644882).
 - Cache des dépendances : durées du premier et du second passage à compléter en partie 1C.
 
 ### Difficultés rencontrées
