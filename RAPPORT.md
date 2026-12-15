@@ -25,8 +25,10 @@ que les changements doivent passer par une pull request.
 
 ### Pipeline et cache
 
-À compléter pendant les parties 1B et 1C : durée du job, délai avant de détecter un test
-en échec, et durées de l'installation des dépendances sans cache puis avec cache.
+- Première exécution sans cache : le job a duré 16 secondes, dont 5 secondes pour
+  installer les dépendances avec `pip`.
+- Échec volontaire d'un test : délai de détection et analyse à compléter après le test.
+- Cache des dépendances : durées du premier et du second passage à compléter en partie 1C.
 
 ### Difficultés rencontrées
 
