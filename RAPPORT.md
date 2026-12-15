@@ -1,6 +1,6 @@
 # Rapport de TP – CI/CD M1
 
-Nom(s) :
+Nom(s) : Lucas
 Dépôt : https://github.com/LuBoys/vincytasks
 
 ## Jour 1 – Contrôle des changements et premier pipeline
