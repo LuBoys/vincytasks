@@ -46,6 +46,8 @@ les changements à `main`.
   puis la PR a été fusionnée.
 - [PR n°4 : test d'échec et nouveau pipeline](https://github.com/LuBoys/vincytasks/pull/4) :
   elle regroupe le rapport, les améliorations du pipeline et le test de blocage de la fusion.
+  Après correction du test, `@grekszadalma` a [approuvé la version finale](https://github.com/LuBoys/vincytasks/pull/4#pullrequestreview-6352854899),
+  puis la PR a été fusionnée dans `main`.
 
 Approbation de `@khiyou` et fusion de la PR de priorité :
 
@@ -77,7 +79,10 @@ $ .venv/bin/pytest -q
 Les 17 tests passent et Ruff ne trouve pas d'erreur. Sur GitHub Actions, les 17 tests
 passent aussi pour Python 3.11 et Python 3.12.
 
-### Premier pipeline et test en echec
+### TP 1B – Premier pipeline et test en echec
+
+Le workflow se lance sur les pushs vers `main` et sur les pull requests qui visent `main`.
+Il a seulement la permission `contents: read` pour lire le dépôt.
 
 Lors de la [première exécution sans cache](https://github.com/LuBoys/vincytasks/actions/runs/49528268226),
 le job a duré **16 secondes**, dont **5 secondes** pour installer les dépendances.
@@ -101,12 +106,28 @@ est revenue au vert.
 
 ![Pipeline GitHub Actions revenu au vert](captures/pipeline-succes.jpg)
 
-### Deux jobs, rapports et cache
+### TP 1C – Deux jobs, rapports et cache
 
-Le nouveau pipeline lance Ruff d'abord, puis les tests en Python 3.11 et 3.12. Les
-deux versions ont chacune réussi les 17 tests et produit un rapport JUnit. Un rapport
-est aussi envoyé quand les tests échouent, sauf si le job est annulé avant les tests.
-Le cache `pip` utilise `requirements.txt` et `requirements-dev.txt` pour sa clé.
+Dans le [workflow CI](.github/workflows/ci.yml), le job `lint` lance Ruff d'abord. Le job `test` dépend de
+`lint` grâce à `needs: lint`, puis s'execute avec une matrice Python 3.11 et 3.12.
+Les deux versions ont chacune réussi les 17 tests et produit un rapport JUnit.
+
+Après la fusion de la PR n°4, le [pipeline sur main](https://github.com/LuBoys/vincytasks/actions/runs/49561080786)
+est passé au vert. Voici les resultats relevés dans ses logs :
+
+| Contrôle | Résultat dans les logs | Preuve GitHub |
+|---|---|---|
+| Ruff | `All checks passed!` | [Job Lint](https://github.com/LuBoys/vincytasks/actions/runs/49561080786/job/152600644506) |
+| Python 3.11 | `17 passed in 0.17s` | [Job Python 3.11](https://github.com/LuBoys/vincytasks/actions/runs/49561080786/job/152600761277) |
+| Python 3.12 | `17 passed in 0.14s` | [Job Python 3.12](https://github.com/LuBoys/vincytasks/actions/runs/49561080786/job/152600761322) |
+
+La page de cette exécution contient aussi les deux fichiers `rapport-tests-3.11` et
+`rapport-tests-3.12`, dans **Artifacts**. L'action `upload-artifact@v4` utilise
+`if: always()` pour envoyer un rapport même si les tests échouent, sauf si le job est
+annulé avant les tests. Le cache `pip` utilise `requirements.txt` et
+`requirements-dev.txt` pour sa clé.
+
+Capture du deuxième passage, avec les trois contrôles au vert :
 
 ![Ruff et tests Python 3.11 et 3.12 réussis sur GitHub Actions](captures/matrice-succes.jpg)
 
@@ -144,9 +165,12 @@ car les contrôles obligatoires n'étaient pas tous réussis :
 ![Approbation présente et fusion bloquée par les contrôles](captures/fusion-bloquee.jpg)
 
 J'ai ensuite annulé le changement du test avec `git revert` pour remettre `ok`.
-L'approbation précédente doit être renouvelée après l'ajout de nouveaux commits.
+L'approbation précédente a été annulée par GitHub après le nouveau commit ;
+`@grekszadalma` a ensuite approuvé la version corrigée avant sa fusion.
 Un badge CI et l'annulation des anciennes exécutions sur une même branche ont été ajoutés.
-Le badge reflète l'état du workflow disponible sur GitHub.
+Le badge se trouve en haut du [README](README.md) et reflète l'état du workflow sur GitHub.
+Dans le workflow, `concurrency` regroupe les exécutions par branche ou pull request et
+`cancel-in-progress: true` annule une execution encore en cours lorsqu'un nouveau commit arrive.
 
 ### Difficultés rencontrées
 
