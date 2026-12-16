@@ -201,8 +201,10 @@ prévoit Ruff, puis les tests Python 3.11 et 3.12, un cache pip et les rapports 
 
 Le projet a ensuite été importé sur [GitLab](https://gitlab.com/LuBoys/vincytasks).
 L'import a repris la branche `bonus/bonus-exercice` et la [merge request GitLab n°6](https://gitlab.com/LuBoys/vincytasks/-/merge_requests/6),
-avec le commit `179ac23`. La branche `main` de GitLab n'a pas encore reçu ces modifications ;
-sur GitHub, la PR du bonus a été fusionnée dans `main`.
+avec le commit `179ac23`. Après la réussite de son pipeline, la merge request a été
+fusionnée dans `main` sur GitLab avec le commit `5c4c9a10`. Sur GitHub, la PR du
+bonus avait déjà été fusionnée dans `main`. Les autres modifications du jour 2 ne
+sont pas automatiquement synchronisées entre les deux plateformes.
 
 Le [pipeline GitLab n°1](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3206774627)
 a été lancé sur la merge request, sans envoyer de nouveau commit. Il a réussi en
@@ -227,6 +229,12 @@ test: [3.12] :  17 passed in 0.23s
 Capture du pipeline GitLab :
 
 ![Pipeline GitLab réussi pour Ruff et les tests](captures/pipeline-gitlab.png)
+
+Après la fusion, le [pipeline de la branche `main`](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3208281727)
+a également réussi : trois jobs et 34 tests exécutés au total sur les deux versions
+de Python, en 1 min 17 s.
+
+![Pipeline GitLab réussi sur main après la fusion](captures/jour2-gitlab-main.jpg)
 
 La configuration prévoit un pipeline de merge request : il peut être relancé depuis
 l'onglet **Pipelines** de celle-ci, sans envoyer un nouveau commit. Un pipeline
@@ -338,8 +346,12 @@ GitHub indique une signature valide pour les commits
 [`2a9f1eb`](https://github.com/LuBoys/vincytasks/commit/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f)
 et [`179ac23`](https://github.com/LuBoys/vincytasks/commit/179ac2326a72c862dfbd99c5a535e7ef70df9a15).
 
-Captures à ajouter : la règle des signatures sur GitHub et le badge `Verified` du
-commit.
+Sur GitHub, la règle de protection de `main` impose les commits signés et les trois
+contrôles. Le commit `2a9f1eb` porte le badge `Verified` :
+
+![Règle des commits signés et contrôles obligatoires](captures/regles-signature-controles.jpg)
+
+![Badge Verified du commit signé](captures/signature-commit-verified.jpg)
 
 ### Bonus – Hook avant commit
 
@@ -661,10 +673,28 @@ Après retour arrière : {"status": "ok", "version": "1.0.0"}
 Temps local mesuré : 2.54 secondes
 ```
 
-Ce temps est **une simulation locale** : il ne comprend ni GitHub, ni l'approbation,
-ni AWS. Le vrai temps de restauration de l'étape 10 reste à mesurer après publication.
-Pour le réduire, on pourrait garder l'image précédente déjà disponible et prévenir
-le relecteur dès que la décision de revenir en arrière est prise.
+Ce temps est **une simulation locale** : il ne comprend ni GitHub ni l'approbation.
+Pour réduire une durée de restauration, on pourrait garder l'image précédente déjà
+disponible et prévenir le relecteur dès que la décision de revenir en arrière est prise.
+
+Le [workflow de retour arrière](https://github.com/LuBoys/vincytasks/actions/runs/49826142596)
+a ensuite été lancé avec la version `1.0.0`. La première capture montre l'attente de
+l'approbation de production :
+
+![Retour arrière en attente d'approbation](captures/jour2-retour-attente.jpg)
+
+@khiyou a approuvé le retour arrière. GitHub a téléchargé l'image
+`ghcr.io/luboys/vincytasks:1.0.0`, démarré le conteneur puis vérifié la version
+avec le test de fumée. Le workflow s'est terminé en succès.
+
+![Retour arrière approuvé et réussi sur GitHub](captures/jour2-retour-reussi.jpg)
+
+![Étapes de téléchargement et de vérification du retour arrière](captures/jour2-retour-etapes.jpg)
+
+GitHub affiche **17 min 58 s** entre le lancement et la fin du workflow, attente de
+l'approbation comprise. Le job a ensuite duré **15 s**. Ce test démarre un conteneur
+temporaire sur un runner GitHub : ce n'est pas la durée de restauration d'un serveur
+permanent ni la mesure d'une panne réelle.
 
 Le TP propose `1.1.0` pour l'ajout de la priorité, mais cette fonctionnalité est déjà
 sur `main` avant la création de `v1.0.0` dans notre historique. La nouvelle page
@@ -739,10 +769,10 @@ Image système : ubuntu_24_04, disponible
 Zone Paris : eu-west-3a, disponible
 ```
 
-Aucune instance AWS n'a été créée pour ce TP pendant cette préparation.
-Le budget annoncé est de 5 € par mois au maximum. Le déploiement et le retour arrière
-du workflow utilisent encore les conteneurs temporaires du runner GitHub : leur
-adaptation et leurs tests sur AWS restent à faire. Les tâches ne sont pas protégées
+Aucune instance AWS n'a été créée pour ce TP pendant cette préparation. Le choix final
+est de ne pas déployer sur AWS et de conserver les essais GitHub Actions du TP.
+Le budget annoncé était de 5 € par mois au maximum. Le déploiement et le retour arrière
+du workflow utilisent des conteneurs temporaires du runner GitHub. Les tâches ne sont pas protégées
 par un compte utilisateur. Sans volume, la base SQLite du conteneur reste temporaire :
 cette application reste une démo de TP, pas un service destiné à des données
 confidentielles.
@@ -807,8 +837,8 @@ remplacement du conteneur. L'image construite occupe 194 822 924 octets d'après
 
 Le [manifeste Kubernetes](k8s/vincytasks.yml) décrit un `Deployment`, une mise à
 jour `RollingUpdate`, une `readinessProbe` sur `/health` et un `Service` interne.
-Le YAML et la cohérence des sélecteurs ont été vérifiés en local. Il n'a pas été
-déployé sur un cluster : l'image `1.1.0` indiquée dans le manifeste reste à publier.
+Le YAML et la cohérence des sélecteurs ont été vérifiés en local. L'image `1.1.0`
+indiquée dans le manifeste est publiée ; le manifeste n'a pas été déployé sur un cluster.
 La base SQLite reste temporaire et n'est pas partagée entre les pods ; ce manifeste
 est une démonstration et ne garantit pas la conservation des données.
 
@@ -818,8 +848,8 @@ De plus, les événements créés avec le `GITHUB_TOKEN` standard ne déclenchen
 automatiquement les autres workflows : il faudra prévoir une authentification adaptée
 pour que la CI et le déploiement s'exécutent bien.
 
-Les captures de l'application sur AWS, de la release et du retour arrière restent à
-faire après les exécutions réelles.
+Le déploiement AWS a été abandonné. Le retour arrière a été vérifié sur un runner
+GitHub temporaire.
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
