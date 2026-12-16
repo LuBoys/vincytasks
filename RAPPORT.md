@@ -201,8 +201,10 @@ prévoit Ruff, puis les tests Python 3.11 et 3.12, un cache pip et les rapports 
 
 Le projet a ensuite été importé sur [GitLab](https://gitlab.com/LuBoys/vincytasks).
 L'import a repris la branche `bonus/bonus-exercice` et la [merge request GitLab n°6](https://gitlab.com/LuBoys/vincytasks/-/merge_requests/6),
-avec le commit `179ac23`. La branche `main` de GitLab n'a pas encore reçu ces modifications ;
-sur GitHub, la PR du bonus a été fusionnée dans `main`.
+avec le commit `179ac23`. Après la réussite de son pipeline, la merge request a été
+fusionnée dans `main` sur GitLab avec le commit `5c4c9a10`. Sur GitHub, la PR du
+bonus avait déjà été fusionnée dans `main`. Les autres modifications du jour 2 ne
+sont pas automatiquement synchronisées entre les deux plateformes.
 
 Le [pipeline GitLab n°1](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3206774627)
 a été lancé sur la merge request, sans envoyer de nouveau commit. Il a réussi en
@@ -227,6 +229,12 @@ test: [3.12] :  17 passed in 0.23s
 Capture du pipeline GitLab :
 
 ![Pipeline GitLab réussi pour Ruff et les tests](captures/pipeline-gitlab.png)
+
+Après la fusion, le [pipeline de la branche `main`](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3208281727)
+a également réussi : trois jobs et 34 tests exécutés au total sur les deux versions
+de Python, en 1 min 17 s.
+
+![Pipeline GitLab réussi sur main après la fusion](captures/jour2-gitlab-main.jpg)
 
 La configuration prévoit un pipeline de merge request : il peut être relancé depuis
 l'onglet **Pipelines** de celle-ci, sans envoyer un nouveau commit. Un pipeline
@@ -807,8 +815,8 @@ remplacement du conteneur. L'image construite occupe 194 822 924 octets d'après
 
 Le [manifeste Kubernetes](k8s/vincytasks.yml) décrit un `Deployment`, une mise à
 jour `RollingUpdate`, une `readinessProbe` sur `/health` et un `Service` interne.
-Le YAML et la cohérence des sélecteurs ont été vérifiés en local. Il n'a pas été
-déployé sur un cluster : l'image `1.1.0` indiquée dans le manifeste reste à publier.
+Le YAML et la cohérence des sélecteurs ont été vérifiés en local. L'image `1.1.0`
+indiquée dans le manifeste est publiée ; le manifeste n'a pas été déployé sur un cluster.
 La base SQLite reste temporaire et n'est pas partagée entre les pods ; ce manifeste
 est une démonstration et ne garantit pas la conservation des données.
 
@@ -818,8 +826,8 @@ De plus, les événements créés avec le `GITHUB_TOKEN` standard ne déclenchen
 automatiquement les autres workflows : il faudra prévoir une authentification adaptée
 pour que la CI et le déploiement s'exécutent bien.
 
-Les captures de l'application sur AWS, de la release et du retour arrière restent à
-faire après les exécutions réelles.
+Les captures de l'application sur AWS et du retour arrière restent à faire après
+les exécutions réelles.
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
