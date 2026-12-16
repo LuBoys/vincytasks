@@ -390,6 +390,136 @@ Une capture du résultat du hook dans le terminal reste à ajouter.
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
+### TP 2A – Construction de l'image Docker
+
+La branche de travail est `feat/conteneurisation`. Le [Dockerfile](Dockerfile) utilise
+deux étapes basées sur `python:3.12-slim` : la première installe les dépendances dans
+`/install`, puis la seconde récupère le résultat et le code nécessaire à l'application.
+Le fichier [.dockerignore](.dockerignore) exclut notamment `.git`, `.venv`, les tests
+et les bases SQLite du contexte envoyé à Docker.
+
+L'application est lancée par Gunicorn sur le port 8000 avec l'utilisateur `10001`.
+La version est passée avec `APP_VERSION`, la base est créée dans
+`/tmp/vincitasks.db` et le `HEALTHCHECK` interroge `/health`.
+
+#### Essai local et comparaison
+
+J'ai construit l'image avec la version locale demandée, puis démarré le conteneur
+et contrôlé l'API et son utilisateur :
+
+```text
+$ docker build --build-arg APP_VERSION=0.0.1-local -t vincitasks:local .
+$ docker run -d --name vt -p 127.0.0.1:8000:8000 vincitasks:local
+$ curl http://127.0.0.1:8000/health
+{"status":"ok","version":"0.0.1-local"}
+$ docker exec vt id
+uid=10001(appuser) gid=10001(appgroup) groups=10001(appgroup)
+$ docker exec vt ls -l /tmp/vincitasks.db
+-rw-r--r-- 1 appuser appgroup 12288 Dec 16 11:13 /tmp/vincitasks.db
+$ docker inspect --format "{{.State.Health.Status}}" vt
+healthy
+```
+
+La base a bien été créée dans `/tmp` par `appuser`, une tâche a pu être ajoutée et
+l'état du conteneur est passé à `healthy`. Le conteneur de test a ensuite été supprimé.
+J'ai aussi vérifié le contenu du dossier de l'application dans l'image :
+
+```text
+$ docker run --rm --network none --entrypoint sh vincitasks:local -c 'ls -a /app'
+.
+..
+app
+wsgi.py
+```
+
+#### Vérification de la variable APP_VERSION
+
+Pour vérifier la valeur par défaut et la valeur donnée au build, j'ai construit
+deux images de test. Les `sha256` ci-dessous sont leurs identifiants **locaux** ;
+ce n'est pas le digest d'une image publiée sur GHCR.
+
+```text
+$ docker build -q -t vincitasks:preuve-defaut .
+sha256:b48c268c6e0082a1a9023c3e77ad494a354ed640572fbcb4d90f2ad87466642e
+$ docker build -q --build-arg APP_VERSION=2.0.0 -t vincitasks:preuve-version .
+sha256:e2407e17df9482d86be256d69f2b31b6ad7072845901b35b159cb564bd9e52d9
+```
+
+Dans chaque image, j'ai appelé `/health` avec le client de test Flask pour lire la
+version utilisée par l'application :
+
+```text
+$ docker run --rm --network none --entrypoint python vincitasks:preuve-defaut \
+  -c 'from app import create_app; print(create_app().test_client().get("/health").get_json())'
+{'status': 'ok', 'version': '0.1.0'}
+
+$ docker run --rm --network none --entrypoint python vincitasks:preuve-version \
+  -c 'from app import create_app; print(create_app().test_client().get("/health").get_json())'
+{'status': 'ok', 'version': '2.0.0'}
+```
+
+Sans `--build-arg`, le Dockerfile utilise donc `0.1.0`. Avec `--build-arg`, il
+utilise la version demandée. Ce test interne complète le test réseau avec `curl`
+effectué sur le conteneur `vt`.
+
+J'ai reconstruit le même Dockerfile en remplaçant `python:3.12-slim` par
+`python:3.12` dans les deux étapes. Mesure avec `docker images` sur mon Mac
+(`linux/arm64`) :
+
+| Image de base | Image construite | Taille affichée |
+|---|---|---:|
+| `python:3.12-slim` | `vincitasks:local` | 220 MB |
+| `python:3.12` | `vincitasks:full` | 1,64 GB |
+
+Extrait de la commande exécutée après les deux tests de version :
+
+```text
+$ docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.Size}}' --filter reference='vincitasks:*'
+REPOSITORY   TAG              SIZE
+vincitasks   preuve-version   220MB
+vincitasks   preuve-defaut    220MB
+vincitasks   full             1.64GB
+vincitasks   local            220MB
+```
+
+Les images `vincitasks:local` et `vincitasks:full` répondent avec la version
+`0.0.1-local`. L'image slim est environ 87 % plus petite lors de cette mesure ;
+les tailles peuvent varier selon l'architecture et la version des images de base.
+
+#### Publication prévue sur GitHub
+
+Le workflow [cd.yml](.github/workflows/cd.yml) est prêt pour les pushs sur `main` et
+les tags `v*.*.*`. Il prépare Buildx, se connecte à GHCR avec `GITHUB_TOKEN`, calcule
+les tags `sha-...` et de version, puis construit l'image avec le cache GitHub Actions.
+Le job ne demande que les permissions `contents: read` et `packages: write`.
+
+Vérifications effectuées en local : `actionlint` ne signale pas d'erreur sur le
+workflow, Ruff réussit et les **17 tests** de l'application passent :
+
+```text
+$ docker run --rm --network none -i rhysd/actionlint:latest - < .github/workflows/cd.yml
+$ printf 'Code de sortie : %s\n' "$?"
+Code de sortie : 0
+
+$ .venv/bin/ruff check .
+All checks passed!
+$ .venv/bin/pytest -q
+.................                                                        [100%]
+17 passed in 0.16s
+```
+
+`actionlint` vérifie le workflow localement ; il ne publie pas l'image et ne remplace
+pas une exécution réelle sur GitHub. La publication sera vérifiée après la fusion
+de la PR, puis après la création et l'envoi du tag `v1.0.0` sur `main`.
+
+Un **tag** est un nom lisible, comme `1.0.0`, qui peut être réutilisé pour désigner
+une image. Un **digest** est une empreinte `sha256` qui identifie précisément le
+contenu d'une image : si le contenu change, l'empreinte change aussi. Le digest GHCR
+de `1.0.0` sera ajouté au rapport après la publication.
+
+Captures à ajouter : les commandes de test dans le terminal, puis l'image et ses tags
+dans GitHub Packages après leur publication.
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
