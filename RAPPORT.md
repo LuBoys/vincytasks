@@ -676,9 +676,15 @@ sur le commit `cc6ed51` et envoyé sur GitHub. Son
 a publié l'image `ghcr.io/luboys/vincytasks:1.1.0`, puis la recette a réussi. Le digest
 vérifié avec `docker buildx imagetools inspect` est
 `sha256:e2d7b0b006c570e81a9f1a2120e89031a4f424e5b8780e7c04b7b6761fd3a271`.
-L'approbation de production reste nécessaire avant la création de la release.
+@khiyou a approuvé la production, puis le déploiement et le test de fumée ont
+réussi. Le dernier job a créé la [release GitHub v1.1.0](https://github.com/LuBoys/vincytasks/releases/tag/v1.1.0)
+avec les notes générées automatiquement.
 
 ![Image 1.1.0 construite et recette réussie, production en attente](captures/jour2-version-1-1-recette.jpg)
+
+![Pipeline 1.1.0 approuvé, production et release réussies](captures/jour2-production-release-reussie.jpg)
+
+![Release GitHub v1.1.0](captures/jour2-release-1-1.jpg)
 
 ### Page d'accueil et préparation AWS
 
