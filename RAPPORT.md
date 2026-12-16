@@ -618,10 +618,23 @@ deploy-production : vincitasks@sha256:0d6374976005da77e5e0f9d758be36c90f3c061f7a
 deploy-production : {"status":"ok","version":"0.0.1-local"} ; test réussi
 ```
 
-Ces essais utilisent une image **locale** : la connexion à GHCR, l'attente de
-l'approbation et le résumé réel sur GitHub ne sont pas encore vérifiés. Les
-modifications du workflow doivent encore être envoyées et l'étape 7 permettra
-d'observer le processus complet et de prendre les captures demandées.
+Ces premiers essais utilisaient une image **locale**. Les modifications ont ensuite
+été envoyées dans la [PR n°10](https://github.com/LuBoys/vincytasks/pull/10).
+Sur GitHub, Ruff a réussi et les tests ont donné `25 passed` avec Python 3.11 et
+`25 passed` avec Python 3.12. La PR a été approuvée puis fusionnée par @khiyou.
+
+![Contrôles de la PR n°10 réussis](captures/jour2-controles-pr10.jpg)
+
+![Approbation et fusion de la PR n°10](captures/jour2-pr10-fusionnee.jpg)
+
+Après la fusion, le [pipeline de déploiement](https://github.com/LuBoys/vincytasks/actions/runs/49824219696)
+a construit l'image et le job de recette a réussi, avec connexion à GHCR et test de
+fumée. La capture suivante montre la production en attente d'une approbation :
+
+![Production en attente d'approbation après une recette réussie](captures/jour2-attente-production.jpg)
+
+Ces jobs démarrent des conteneurs temporaires sur GitHub Actions. Ils ne constituent
+pas encore un déploiement sur un serveur AWS.
 
 ### TP 2C – Release et retour arrière
 
