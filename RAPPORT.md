@@ -346,8 +346,12 @@ GitHub indique une signature valide pour les commits
 [`2a9f1eb`](https://github.com/LuBoys/vincytasks/commit/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f)
 et [`179ac23`](https://github.com/LuBoys/vincytasks/commit/179ac2326a72c862dfbd99c5a535e7ef70df9a15).
 
-Captures à ajouter : la règle des signatures sur GitHub et le badge `Verified` du
-commit.
+Sur GitHub, la règle de protection de `main` impose les commits signés et les trois
+contrôles. Le commit `2a9f1eb` porte le badge `Verified` :
+
+![Règle des commits signés et contrôles obligatoires](captures/regles-signature-controles.jpg)
+
+![Badge Verified du commit signé](captures/signature-commit-verified.jpg)
 
 ### Bonus – Hook avant commit
 
@@ -669,16 +673,28 @@ Après retour arrière : {"status": "ok", "version": "1.0.0"}
 Temps local mesuré : 2.54 secondes
 ```
 
-Ce temps est **une simulation locale** : il ne comprend ni GitHub, ni l'approbation,
-ni AWS. Le vrai temps de restauration de l'étape 10 reste à mesurer après publication.
-Pour le réduire, on pourrait garder l'image précédente déjà disponible et prévenir
-le relecteur dès que la décision de revenir en arrière est prise.
+Ce temps est **une simulation locale** : il ne comprend ni GitHub ni l'approbation.
+Pour réduire une durée de restauration, on pourrait garder l'image précédente déjà
+disponible et prévenir le relecteur dès que la décision de revenir en arrière est prise.
 
 Le [workflow de retour arrière](https://github.com/LuBoys/vincytasks/actions/runs/49826142596)
-a ensuite été lancé avec la version `1.0.0`. Il attend une approbation de production :
-cette capture montre l'attente, pas encore la réussite du retour arrière.
+a ensuite été lancé avec la version `1.0.0`. La première capture montre l'attente de
+l'approbation de production :
 
 ![Retour arrière en attente d'approbation](captures/jour2-retour-attente.jpg)
+
+@khiyou a approuvé le retour arrière. GitHub a téléchargé l'image
+`ghcr.io/luboys/vincytasks:1.0.0`, démarré le conteneur puis vérifié la version
+avec le test de fumée. Le workflow s'est terminé en succès.
+
+![Retour arrière approuvé et réussi sur GitHub](captures/jour2-retour-reussi.jpg)
+
+![Étapes de téléchargement et de vérification du retour arrière](captures/jour2-retour-etapes.jpg)
+
+GitHub affiche **17 min 58 s** entre le lancement et la fin du workflow, attente de
+l'approbation comprise. Le job a ensuite duré **15 s**. Ce test démarre un conteneur
+temporaire sur un runner GitHub : ce n'est pas la durée de restauration d'un serveur
+permanent ni la mesure d'une panne réelle.
 
 Le TP propose `1.1.0` pour l'ajout de la priorité, mais cette fonctionnalité est déjà
 sur `main` avant la création de `v1.0.0` dans notre historique. La nouvelle page
@@ -832,8 +848,8 @@ De plus, les événements créés avec le `GITHUB_TOKEN` standard ne déclenchen
 automatiquement les autres workflows : il faudra prévoir une authentification adaptée
 pour que la CI et le déploiement s'exécutent bien.
 
-Le déploiement AWS a été abandonné. Le résultat du retour arrière GitHub reste à
-vérifier après son approbation.
+Le déploiement AWS a été abandonné. Le retour arrière a été vérifié sur un runner
+GitHub temporaire.
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
