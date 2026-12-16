@@ -670,8 +670,15 @@ Le TP propose `1.1.0` pour l'ajout de la priorité, mais cette fonctionnalité e
 sur `main` avant la création de `v1.0.0` dans notre historique. La nouvelle page
 d'accueil apporte une fonctionnalité supplémentaire ; la validation plus stricte des
 imports doit aussi être vérifiée pour les clients existants avant de conclure à une
-compatibilité complète. Le tag `v1.0.0` est publié ; le tag `v1.1.0` et la release
-GitHub restent à créer après la fusion et l'approbation de la production.
+compatibilité complète. Après la fusion de la PR n°10, le tag `v1.1.0` a été créé
+sur le commit `cc6ed51` et envoyé sur GitHub. Son
+[pipeline de publication](https://github.com/LuBoys/vincytasks/actions/runs/49825535820)
+a publié l'image `ghcr.io/luboys/vincytasks:1.1.0`, puis la recette a réussi. Le digest
+vérifié avec `docker buildx imagetools inspect` est
+`sha256:e2d7b0b006c570e81a9f1a2120e89031a4f424e5b8780e7c04b7b6761fd3a271`.
+L'approbation de production reste nécessaire avant la création de la release.
+
+![Image 1.1.0 construite et recette réussie, production en attente](captures/jour2-version-1-1-recette.jpg)
 
 ### Page d'accueil et préparation AWS
 
