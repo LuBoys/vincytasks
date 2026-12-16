@@ -618,10 +618,23 @@ deploy-production : vincitasks@sha256:0d6374976005da77e5e0f9d758be36c90f3c061f7a
 deploy-production : {"status":"ok","version":"0.0.1-local"} ; test réussi
 ```
 
-Ces essais utilisent une image **locale** : la connexion à GHCR, l'attente de
-l'approbation et le résumé réel sur GitHub ne sont pas encore vérifiés. Les
-modifications du workflow doivent encore être envoyées et l'étape 7 permettra
-d'observer le processus complet et de prendre les captures demandées.
+Ces premiers essais utilisaient une image **locale**. Les modifications ont ensuite
+été envoyées dans la [PR n°10](https://github.com/LuBoys/vincytasks/pull/10).
+Sur GitHub, Ruff a réussi et les tests ont donné `25 passed` avec Python 3.11 et
+`25 passed` avec Python 3.12. La PR a été approuvée puis fusionnée par @khiyou.
+
+![Contrôles de la PR n°10 réussis](captures/jour2-controles-pr10.jpg)
+
+![Approbation et fusion de la PR n°10](captures/jour2-pr10-fusionnee.jpg)
+
+Après la fusion, le [pipeline de déploiement](https://github.com/LuBoys/vincytasks/actions/runs/49824219696)
+a construit l'image et le job de recette a réussi, avec connexion à GHCR et test de
+fumée. La capture suivante montre la production en attente d'une approbation :
+
+![Production en attente d'approbation après une recette réussie](captures/jour2-attente-production.jpg)
+
+Ces jobs démarrent des conteneurs temporaires sur GitHub Actions. Ils ne constituent
+pas encore un déploiement sur un serveur AWS.
 
 ### TP 2C – Release et retour arrière
 
@@ -657,8 +670,21 @@ Le TP propose `1.1.0` pour l'ajout de la priorité, mais cette fonctionnalité e
 sur `main` avant la création de `v1.0.0` dans notre historique. La nouvelle page
 d'accueil apporte une fonctionnalité supplémentaire ; la validation plus stricte des
 imports doit aussi être vérifiée pour les clients existants avant de conclure à une
-compatibilité complète. Le tag `v1.0.0` est publié ; le tag `v1.1.0` et la release
-GitHub restent à créer après la fusion et l'approbation de la production.
+compatibilité complète. Après la fusion de la PR n°10, le tag `v1.1.0` a été créé
+sur le commit `cc6ed51` et envoyé sur GitHub. Son
+[pipeline de publication](https://github.com/LuBoys/vincytasks/actions/runs/49825535820)
+a publié l'image `ghcr.io/luboys/vincytasks:1.1.0`, puis la recette a réussi. Le digest
+vérifié avec `docker buildx imagetools inspect` est
+`sha256:e2d7b0b006c570e81a9f1a2120e89031a4f424e5b8780e7c04b7b6761fd3a271`.
+@khiyou a approuvé la production, puis le déploiement et le test de fumée ont
+réussi. Le dernier job a créé la [release GitHub v1.1.0](https://github.com/LuBoys/vincytasks/releases/tag/v1.1.0)
+avec les notes générées automatiquement.
+
+![Image 1.1.0 construite et recette réussie, production en attente](captures/jour2-version-1-1-recette.jpg)
+
+![Pipeline 1.1.0 approuvé, production et release réussies](captures/jour2-production-release-reussie.jpg)
+
+![Release GitHub v1.1.0](captures/jour2-release-1-1.jpg)
 
 ### Page d'accueil et préparation AWS
 
