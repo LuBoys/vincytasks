@@ -508,6 +508,19 @@ $ .venv/bin/pytest -q
 17 passed in 0.16s
 ```
 
+Après l'envoi de la branche, la [CI de la PR n°8](https://github.com/LuBoys/vincytasks/actions/runs/49785630970)
+a aussi réussi sur le commit `c645210` :
+
+| Contrôle GitHub | Résultat dans le journal | Preuve |
+|---|---|---|
+| Ruff | `All checks passed!` | [Voir le job](https://github.com/LuBoys/vincytasks/actions/runs/49785630970/job/153379803686) |
+| Python 3.11 | `17 passed in 0.17s` | [Voir le job](https://github.com/LuBoys/vincytasks/actions/runs/49785630970/job/153380017838) |
+| Python 3.12 | `17 passed in 0.23s` | [Voir le job](https://github.com/LuBoys/vincytasks/actions/runs/49785630970/job/153380017779) |
+
+La [PR n°8](https://github.com/LuBoys/vincytasks/pull/8) a été
+[approuvée par @khiyou](https://github.com/LuBoys/vincytasks/pull/8#pullrequestreview-6370197990),
+puis fusionnée dans `main` avec le commit `cfc5247`.
+
 `actionlint` vérifie le workflow localement ; il ne publie pas l'image et ne remplace
 pas une exécution réelle sur GitHub. La publication sera vérifiée après la fusion
 de la PR, puis après la création et l'envoi du tag `v1.0.0` sur `main`.
