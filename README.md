@@ -15,6 +15,17 @@ ruff check .                     # analyse de style
 python wsgi.py                   # API sur http://localhost:8000
 ```
 
+### Vérification avant un commit
+
+Pour activer le hook Git dans ce dépôt après un clonage :
+
+```bash
+git config --local core.hooksPath .githooks
+```
+
+Le hook lance `ruff check .` avant chaque commit et bloque le commit si Ruff trouve
+une erreur ou n'est pas installé. Les dépendances de développement sont nécessaires.
+
 ## Points d'entrée
 
 | Méthode | Route | Rôle |

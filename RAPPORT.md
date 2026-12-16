@@ -180,6 +180,166 @@ Dans le workflow, `concurrency` regroupe les exécutions par branche ou pull req
 - Le test d'un échec annule une partie de la matrice : il faut regarder chaque job
   pour distinguer un test raté d'un job annulé.
 
+### Bonus – Équivalent GitLab CI
+
+Le fichier [.gitlab-ci.yml](.gitlab-ci.yml) est préparé à la racine du projet. Il
+prévoit Ruff, puis les tests Python 3.11 et 3.12, un cache pip et les rapports JUnit.
+
+| Fonction | GitHub Actions | GitLab CI |
+|---|---|---|
+| Fichier | `.github/workflows/ci.yml` | `.gitlab-ci.yml` |
+| Déclenchement | `push` et `pull_request` vers `main` | `workflow: rules` pour le push sur la branche par défaut et la merge request vers celle-ci |
+| Tâches et ordre | `jobs` et `needs: lint` | `stages`, jobs et `needs: [lint]` |
+| Versions de Python | `strategy.matrix` et `setup-python` | `parallel.matrix` et une image `python` par version |
+| Cache des dépendances | Cache pip de `setup-python` | `cache` et `PIP_CACHE_DIR` dans le dossier du projet |
+| Rapport des tests | `upload-artifact@v4` avec `if: always()` | `artifacts` avec `when: always` et `reports: junit` |
+| Annulation | `concurrency` et `cancel-in-progress` | `workflow: auto_cancel` et jobs `interruptible` |
+
+Le YAML a été lu et ses éléments principaux ont été vérifiés en local. Le fichier
+n'a pas encore été envoyé sur un projet GitLab : aucun pipeline GitLab n'a donc été
+lancé pour le moment.
+
+### Bonus – Signature SSH des commits
+
+Une signature permet à GitHub de vérifier qu'un commit a été signé avec ma clé.
+J'ai créé une clé SSH `ed25519` dédiée au TP avec une phrase secrète. Elle est
+différente d'une clé utilisée pour se connecter à GitHub.
+
+#### Où se trouvent la clé et les réglages ?
+
+Sur mon Mac, les deux fichiers sont dans le dossier caché `~/.ssh` :
+
+- `id_ed25519_vincytask_signing` est la clé **privée**. Elle reste sur mon Mac et
+  elle est protégée par ma phrase secrète.
+- `id_ed25519_vincytask_signing.pub` est la clé **publique**. Je l'ai ajoutée à mon
+  compte GitHub comme clé de signature sous le nom `VincyTask - signature`.
+
+La clé publique est associée à mon compte GitHub : elle peut être reconnue pour mes
+commits dans d'autres dépôts si je configure Git pour l'utiliser. Avant cet ajout,
+aucune clé SSH de signature n'était enregistrée sur mon compte. La clé de connexion
+SSH déjà présente n'a pas été modifiée.
+
+Dans ce projet, les réglages Git sont enregistrés dans le fichier caché `.git/config`.
+Voici les lignes utiles, avec le nom de session du Mac remplacé par `<utilisateur>` :
+
+```ini
+[gpg]
+    format = ssh
+[user]
+    signingkey = /Users/<utilisateur>/.ssh/id_ed25519_vincytask_signing.pub
+[commit]
+    gpgsign = true
+```
+
+`gpg.format = ssh` choisit une signature SSH ; `user.signingkey` indique la clé
+publique à utiliser pour identifier la clé privée ; `commit.gpgsign = true` demande
+à Git de signer automatiquement les nouveaux commits.
+
+J'ai ajouté ces réglages avec les commandes suivantes :
+
+```bash
+git config --local gpg.format ssh
+git config --local user.signingkey ~/.ssh/id_ed25519_vincytask_signing.pub
+git config --local commit.gpgsign true
+```
+
+L'option `--local` concerne cette copie du dépôt et toutes ses branches. Elle ne
+configure pas automatiquement les autres dépôts ou une nouvelle copie clonée.
+Le dossier `.git` n'est pas envoyé dans les commits. J'ai aussi configuré le fichier
+`.git/allowed-signers-vincytask` pour vérifier mes signatures en local.
+
+Après un redémarrage, la clé peut être rechargée avec la commande ci-dessous. Le
+terminal demande alors la phrase secrète : elle ne doit pas être partagée.
+
+```bash
+ssh-add ~/.ssh/id_ed25519_vincytask_signing
+```
+
+Sur un autre ordinateur, il faut disposer d'une clé de signature et configurer Git
+pour cette copie du dépôt ; une nouvelle clé dédiée peut être créée et sa partie
+publique ajoutée au compte GitHub.
+
+#### Vérification de la signature
+
+J'ai vérifié en local le commit qui ajoute les bonus :
+
+```text
+$ git log -1 --format='%h %s | signature=%G?' 2a9f1eb
+2a9f1eb chore: ajouter les bonus CI et la signature SSH | signature=G
+```
+
+La lettre `G` indique que Git a vérifié une bonne signature avec la clé configurée
+localement. `git verify-commit 2a9f1eb` confirme aussi la signature `ED25519` de
+la clé d'empreinte `SHA256:sqcYmkOZvfFQzj6Dhj0SkYZZYLbJDSylGa1eM3IMcQA`.
+
+La règle `required_signatures` est active sur `main`. Vérification des règles avec
+la commande GitHub CLI :
+
+```text
+$ gh api repos/LuBoys/vincytasks/rulesets/29570703 --jq '.enforcement, (.rules[] | .type)'
+active
+deletion
+non_fast_forward
+pull_request
+required_status_checks
+required_signatures
+```
+
+Les règles de PR et de contrôles sont restées actives, sans compte dans la liste de
+contournement. Cette règle concerne la branche `main` du dépôt sur GitHub et s'applique
+aux nouvelles modifications qui doivent la respecter. GitHub pourra vérifier la
+signature et afficher `Verified` après l'envoi du commit.
+
+Captures à ajouter : la règle des signatures sur GitHub et le badge `Verified` du
+commit, qui ne pourra apparaître sur GitHub qu'après son envoi.
+
+### Bonus – Hook avant commit
+
+Le hook [.githooks/pre-commit](.githooks/pre-commit) lance `ruff check .` avant un
+commit. Il est activé dans ce dépôt avec `git config --local core.hooksPath .githooks`.
+Le [README](README.md) explique comment le réactiver après un clonage.
+
+Quand je valide un commit avec son message, Git lance d'abord le hook. Si Ruff trouve
+une erreur, le commit est refusé pour que je puisse la corriger. Si Ruff réussit,
+Git signe le commit avec la clé SSH puis le crée en local. GitHub vérifiera ensuite
+la signature lorsque j'enverrai le commit.
+
+Le hook vérifie les fichiers Python du projet, y compris les fichiers modifiés qui ne
+sont pas encore ajoutés au commit. Il lance Ruff uniquement : les tests `pytest` sont
+lancés séparément et par le pipeline GitHub lors d'une PR vers `main`.
+
+Cette capture GitHub Actions, prise lors d'une exécution précédente, montre le
+contrôle `Lint (ruff)` au vert. Elle montre la CI GitHub, pas le hook local :
+
+![Contrôle Ruff et tests réussis dans GitHub Actions](captures/matrice-succes.jpg)
+
+J'ai testé le hook en local dans un dépôt temporaire, pour ne pas modifier l'historique
+du projet. Résultat avec un code correct, puis avec un import inutilisé :
+
+```text
+Essai du hook dans un dépôt temporaire :
+Code correct :
+All checks passed!
+Commit accepté : code 0
+Code incorrect :
+erreur.py:1:8: F401 [*] `os` imported but unused
+Found 1 error.
+Commit refusé : code 1 ; HEAD inchangé
+```
+
+J'ai aussi relancé Ruff et les tests dans le projet :
+
+```text
+$ .venv/bin/ruff check .
+All checks passed!
+
+$ .venv/bin/pytest -q
+.................                                                        [100%]
+17 passed in 0.05s
+```
+
+Une capture du résultat du hook dans le terminal reste à ajouter.
+
 ## Jour 2 – Build, versionnement et déploiement continu
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
