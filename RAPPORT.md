@@ -753,10 +753,10 @@ Image système : ubuntu_24_04, disponible
 Zone Paris : eu-west-3a, disponible
 ```
 
-Aucune instance AWS n'a été créée pour ce TP pendant cette préparation.
-Le budget annoncé est de 5 € par mois au maximum. Le déploiement et le retour arrière
-du workflow utilisent encore les conteneurs temporaires du runner GitHub : leur
-adaptation et leurs tests sur AWS restent à faire. Les tâches ne sont pas protégées
+Aucune instance AWS n'a été créée pour ce TP pendant cette préparation. Le choix final
+est de ne pas déployer sur AWS et de conserver les essais GitHub Actions du TP.
+Le budget annoncé était de 5 € par mois au maximum. Le déploiement et le retour arrière
+du workflow utilisent des conteneurs temporaires du runner GitHub. Les tâches ne sont pas protégées
 par un compte utilisateur. Sans volume, la base SQLite du conteneur reste temporaire :
 cette application reste une démo de TP, pas un service destiné à des données
 confidentielles.
@@ -832,8 +832,8 @@ De plus, les événements créés avec le `GITHUB_TOKEN` standard ne déclenchen
 automatiquement les autres workflows : il faudra prévoir une authentification adaptée
 pour que la CI et le déploiement s'exécutent bien.
 
-Les captures de l'application sur AWS et du retour arrière restent à faire après
-les exécutions réelles.
+Le déploiement AWS a été abandonné. Le résultat du retour arrière GitHub reste à
+vérifier après son approbation.
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
