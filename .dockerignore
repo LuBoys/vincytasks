@@ -1,0 +1,16 @@
+.git
+.venv
+tests
+*.db
+**/*.db
+__pycache__
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.env
+.env.*
+.github
+.githooks
+captures
+*.pdf
+RAPPORT.md
