@@ -1,0 +1,8 @@
+# Source d'analyse IAM uniquement. Ne pas executer ce fichier comme un script.
+# Les valeurs choisies illustrent le serveur du TP ; aucune commande n'est lancee
+# par la generation de la politique.
+aws lightsail get-bundles --region eu-west-3
+aws lightsail get-blueprints --region eu-west-3
+aws lightsail get-instance --instance-name vincytasks-tp --region eu-west-3
+aws lightsail get-instance-state --instance-name vincytasks-tp --region eu-west-3
+aws lightsail create-instances --instance-names vincytasks-tp --availability-zone eu-west-3a --blueprint-id ubuntu_24_04 --bundle-id nano_3_0 --ip-address-type ipv4 --region eu-west-3

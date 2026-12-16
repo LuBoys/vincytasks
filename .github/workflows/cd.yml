@@ -3,7 +3,7 @@ name: Construction et publication de l'image
 on:
   push:
     branches: [main]
-    tags: ['v*.*.*']
+    tags: ["v*.*.*"]
 
 permissions: {}
 
@@ -11,6 +11,9 @@ jobs:
   image:
     name: Construire et publier l'image
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      image: ${{ steps.reference.outputs.image }}
     permissions:
       contents: read
       packages: write
@@ -38,6 +41,7 @@ jobs:
             type=semver,pattern={{version}}
 
       - name: Construire et publier l'image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -48,3 +52,104 @@ jobs:
             APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Préparer la référence par digest
+        id: reference
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          if [ -z "$DIGEST" ]; then
+            echo "La construction n'a pas fourni de digest." >&2
+            exit 1
+          fi
+          REPOSITORY=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${REPOSITORY}@${DIGEST}" >> "$GITHUB_OUTPUT"
+
+  deploy-recette:
+    name: Déployer en recette
+    needs: image
+    runs-on: ubuntu-latest
+    environment: recette
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Démarrer l'image en recette
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: bash scripts/deploy.sh recette "$IMAGE"
+
+      - name: Vérifier la version en recette
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+        run: bash scripts/smoke-test.sh "$VERSION"
+
+  deploy-production:
+    name: Déployer en production
+    needs: [image, deploy-recette]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Démarrer l'image en production
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: bash scripts/deploy.sh production "$IMAGE"
+
+      - name: Vérifier la version en production
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+        run: bash scripts/smoke-test.sh "$VERSION"
+
+      - name: Résumer le déploiement
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          VERSION: ${{ needs.image.outputs.version }}
+        run: |
+          AUTEUR=$(git log -1 --format='%an')
+          {
+            printf '## Déploiement en production\n\n'
+            printf -- '- Image : %s\n' "$IMAGE"
+            printf -- '- Version : %s\n' "$VERSION"
+            printf -- '- Commit : %s\n' "$GITHUB_SHA"
+            printf -- '- Auteur du commit : %s\n' "$AUTEUR"
+            printf -- '- Déclenché par : %s\n' "$GITHUB_ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Créer la release
+    needs: deploy-production
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Publier la release GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag

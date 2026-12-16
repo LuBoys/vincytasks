@@ -522,16 +522,278 @@ La [PR n°8](https://github.com/LuBoys/vincytasks/pull/8) a été
 puis fusionnée dans `main` avec le commit `cfc5247`.
 
 `actionlint` vérifie le workflow localement ; il ne publie pas l'image et ne remplace
-pas une exécution réelle sur GitHub. La publication sera vérifiée après la fusion
-de la PR, puis après la création et l'envoi du tag `v1.0.0` sur `main`.
+pas une exécution réelle sur GitHub. Après la fusion, le [CD sur `main`](https://github.com/LuBoys/vincytasks/actions/runs/49786093324)
+a réussi et publié `ghcr.io/luboys/vincytasks:sha-cfc5247`, avec le digest
+`sha256:23b49ca4f1bba45eb6d8c0b0cec8cc6b1a3846cfc5426d27a9062dc981e6c80a`.
+Le tag annoté `v1.0.0` a ensuite été créé sur le commit `d7376c4` de `main` et
+envoyé sur GitHub. La [construction déclenchée par ce tag](https://github.com/LuBoys/vincytasks/actions/runs/49822171732)
+a réussi et a publié `ghcr.io/luboys/vincytasks:1.0.0`. La vérification du registre
+donne le digest suivant :
+
+```text
+$ docker buildx imagetools inspect ghcr.io/luboys/vincytasks:1.0.0
+Digest: sha256:9bc5284a2e1d6441715475ef40fcd8443561aecca7febd99e44e5d49ee851f29
+Platform: linux/amd64
+```
 
 Un **tag** est un nom lisible, comme `1.0.0`, qui peut être réutilisé pour désigner
 une image. Un **digest** est une empreinte `sha256` qui identifie précisément le
-contenu d'une image : si le contenu change, l'empreinte change aussi. Le digest GHCR
-de `1.0.0` sera ajouté au rapport après la publication.
+contenu d'une image : si le contenu change, l'empreinte change aussi.
 
-Captures à ajouter : les commandes de test dans le terminal, puis l'image et ses tags
-dans GitHub Packages après leur publication.
+Capture de la construction réussie sur le tag `v1.0.0` :
+
+![Construction de l'image 1.0.0 réussie sur GitHub Actions](captures/jour2-image-1-0-0-github.jpg)
+
+La construction affiche aussi un avertissement concernant d'anciennes versions de
+certaines actions. Il ne bloque pas cette publication et sera à traiter lors d'une
+mise à jour des actions.
+
+### TP 2B – Environnements et création des scripts
+
+Les environnements `recette` et `production` existent sur GitHub. Les deux autorisent
+la branche `main` et les tags `v*`. La recette ne demande pas d'approbation ; la
+production demande l'approbation de `@khiyou` ou `@grekszadalma` et empêche la
+personne ayant déclenché le déploiement d'approuver son propre job. GitHub demande
+l'accord d'une seule des personnes désignées.
+
+Pour le point 1 de l'étape 6, j'ai créé :
+
+- [.gitattributes](.gitattributes), pour garder les fins de ligne LF des scripts ;
+- [scripts/deploy.sh](scripts/deploy.sh), qui démarre le conteneur de l'environnement ;
+- [scripts/smoke-test.sh](scripts/smoke-test.sh), qui vérifie que `/health` répond avec
+  la version attendue.
+
+Le test de fumée utilise `grep -F` pour comparer la version comme du texte : un point
+dans une version doit correspondre à un vrai point, pas à n'importe quel caractère.
+
+Essai avec l'image locale ; les lignes indiquant les codes ont été affichées par la
+commande de test après l'exécution des scripts :
+
+```text
+$ bash scripts/deploy.sh tp2b-test vincitasks:local
+Déploiement de vincitasks:local sur tp2b-test
+58b028deb8d7734412c41c9a767791fd34c4561c525e75c7c94190b12dc9b28a
+$ bash scripts/smoke-test.sh 0.0.1-local
+curl: (52) Empty reply from server
+Version correcte : code 0
+$ bash scripts/smoke-test.sh 0x0x1-local
+Version inattendue : {"status":"ok","version":"0.0.1-local"}
+Version incorrecte : code 1
+```
+
+La première requête a eu lieu pendant le démarrage : le script a réessayé et le
+test a réussi. Le second test a bien refusé une mauvaise version. J'ai aussi simulé
+une application qui ne répond pas : le script s'arrête avec le code 1. Le conteneur
+de test a ensuite été supprimé.
+
+#### Étape 6 – Transmettre l'image et préparer les déploiements
+
+Le job `image` expose maintenant deux informations pour les jobs suivants :
+`version` et `image`. La seconde contient l'adresse GHCR et le digest de l'image,
+sous la forme `ghcr.io/luboys/vincytasks@sha256:...`. Si le digest manque, le job
+s'arrête au lieu d'envoyer une adresse incomplète.
+
+Le job `deploy-recette` attend la construction de l'image, se connecte à GHCR,
+démarre cette image par son digest et vérifie la version avec le test de fumée.
+Le job `deploy-production` attend la réussite de la recette et l'approbation de
+l'environnement de production. Il effectue les mêmes opérations, puis prépare un
+résumé avec l'image, la version, le commit, son auteur et la personne qui a lancé
+le workflow. Chaque job de déploiement possède seulement les droits de lecture
+nécessaires pour le code et les packages.
+
+Vérifications effectuées en local :
+
+- `actionlint` ne signale pas d'erreur dans le workflow ; Ruff et les 17 tests passent.
+- La création de la référence a été simulée avec un digest d'exemple : le nom du
+  dépôt est mis en minuscules et un digest vide provoque bien un code d'erreur 1.
+- Le résumé de production a été généré avec des valeurs d'exemple et contient les
+  informations attendues.
+- Les commandes des jobs de recette et de production ont chacune démarré puis
+  vérifié l'image locale par son digest. Résultat :
+
+```text
+deploy-recette : vincitasks@sha256:0d6374976005da77e5e0f9d758be36c90f3c061f7a1079efd8d34a892770ebf0
+deploy-recette : {"status":"ok","version":"0.0.1-local"} ; test réussi
+deploy-production : vincitasks@sha256:0d6374976005da77e5e0f9d758be36c90f3c061f7a1079efd8d34a892770ebf0
+deploy-production : {"status":"ok","version":"0.0.1-local"} ; test réussi
+```
+
+Ces essais utilisent une image **locale** : la connexion à GHCR, l'attente de
+l'approbation et le résumé réel sur GitHub ne sont pas encore vérifiés. Les
+modifications du workflow doivent encore être envoyées et l'étape 7 permettra
+d'observer le processus complet et de prendre les captures demandées.
+
+### TP 2C – Release et retour arrière
+
+Le [workflow CD](.github/workflows/cd.yml) contient un job `release` qui attend la
+production et ne s'exécute que pour un tag commençant par `v`. Il utilise
+`gh release create` avec les notes automatiques et vérifie que le tag existe.
+
+Le [workflow de retour arrière](.github/workflows/rollback.yml) se lance manuellement
+avec un numéro comme `1.0.0`. Il utilise l'environnement `production`, vérifie le
+format de la version et la disponibilité de l'image, puis exécute le déploiement et
+le test de fumée. Une version mal formée ou une image inaccessible arrête le job.
+
+Vérifications locales : les deux fichiers passent `actionlint`. Le test de la
+préparation du retour arrière accepte `1.0.0`, refuse une version invalide et
+s'arrête si le téléchargement de l'image est simulé en échec.
+
+J'ai aussi simulé le passage de `1.1.0` à `1.0.0` avec deux images construites sur
+mon Mac :
+
+```text
+Avant retour arrière : {"status": "ok", "version": "1.1.0"}
+Page d’accueil, CSS et JavaScript : accessibles dans le conteneur
+Après retour arrière : {"status": "ok", "version": "1.0.0"}
+Temps local mesuré : 2.54 secondes
+```
+
+Ce temps est **une simulation locale** : il ne comprend ni GitHub, ni l'approbation,
+ni AWS. Le vrai temps de restauration de l'étape 10 reste à mesurer après publication.
+Pour le réduire, on pourrait garder l'image précédente déjà disponible et prévenir
+le relecteur dès que la décision de revenir en arrière est prise.
+
+Le TP propose `1.1.0` pour l'ajout de la priorité, mais cette fonctionnalité est déjà
+sur `main` avant la création de `v1.0.0` dans notre historique. La nouvelle page
+d'accueil apporte une fonctionnalité supplémentaire ; la validation plus stricte des
+imports doit aussi être vérifiée pour les clients existants avant de conclure à une
+compatibilité complète. Le tag `v1.0.0` est publié ; le tag `v1.1.0` et la release
+GitHub restent à créer après la fusion et l'approbation de la production.
+
+### Page d'accueil et préparation AWS
+
+La page d'accueil présente l'application et permet d'ajouter et terminer une tâche.
+Pour préparer une démonstration publique, la recherche utilise une requête SQL
+paramétrée, l'import utilise `yaml.safe_load` avec validation, les secrets d'exemple
+ne sont plus écrits en dur et la taille des requêtes est limitée. Des tests couvrent
+notamment une tentative d'injection SQL et un document YAML dangereux.
+
+J'ai aussi mis à jour Flask, Werkzeug, Jinja2, Gunicorn et Requests après avoir
+contrôlé leurs versions. Le fichier `.gitignore` ignore maintenant les fichiers
+`.env` pour éviter d'ajouter par erreur des secrets au dépôt.
+
+Vérifications effectuées en local avec les nouvelles dépendances :
+
+```text
+Python 3.11 (conteneur Docker) : 25 passed in 0.46s
+Python 3.12 (conteneur Docker) : 25 passed in 0.25s
+ruff check --no-cache . : All checks passed!
+pip-audit -r requirements.txt : No known vulnerabilities found
+```
+
+J'ai reconstruit l'image Docker, puis testé l'application lancée en local :
+
+```text
+Page accueil : 200
+Health : {"status": "ok", "version": "1.1.0-local"}
+Creation de tache : 201 Test local
+Image Docker locale et application : OK
+```
+
+L'audit indique les vulnérabilités connues au moment du test ; il ne prouve pas
+que l'application est totalement sécurisée. Ces résultats viennent du terminal :
+ils ne sont pas des captures d'une exécution sur AWS.
+
+La capture suivante montre un essai **local** : une tâche de démonstration a été
+ajoutée avec la priorité haute dans un conteneur temporaire. Elle ne montre pas AWS.
+
+![Page de VinciTasks et ajout d'une tâche en local](captures/jour2-application-locale.jpg)
+
+L'utilisateur `tp-cicd` s'est d'abord connecté à AWS via Identity Center avec le rôle
+de lecture réseau `ReserveLabNetworkRead`. Ce rôle ne permettait pas de consulter les
+offres Lightsail. Le jeu de permissions `TPVinciLightsail` a ensuite été attribué à
+`tp-cicd` et vérifié avec un profil AWS séparé. La consultation de l'offre en région
+Paris fonctionne :
+
+```text
+Offre IPv4 : nano_3_0, active
+Prix : 5 USD/mois ; mémoire : 0,5 Go ; disque : 20 Go
+Transfert inclus : 1 024 Go/mois ; système : Linux/Unix
+Image système : ubuntu_24_04, disponible
+Zone Paris : eu-west-3a, disponible
+```
+
+Aucune instance AWS n'a été créée pour ce TP pendant cette préparation.
+Le budget annoncé est de 5 € par mois au maximum. Le déploiement et le retour arrière
+du workflow utilisent encore les conteneurs temporaires du runner GitHub : leur
+adaptation et leurs tests sur AWS restent à faire. Les tâches ne sont pas protégées
+par un compte utilisateur. Sans volume, la base SQLite du conteneur reste temporaire :
+cette application reste une démo de TP, pas un service destiné à des données
+confidentielles.
+
+Pour étudier les coûts, [AWS indique](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html)
+un tarif de base de 5 $/mois pour la plus petite instance Linux avec IPv4, et de
+3,50 $/mois pour la plus petite instance IPv6 seule. Ces prix sont en dollars : il
+faut encore vérifier le montant total en euros avec les taxes et les éventuels frais
+de trafic. Le test IPv6 du navigateur donnait 0/10 ; l'offre IPv4 a ensuite été
+choisie pour simplifier l'accès. À titre indicatif, avec le
+[taux BCE du 15 décembre 2026](https://www.ecb.europa.eu/stats/eurofxref/shared/pdf/2026/12/20261215.pdf),
+5 $ font environ 4,66 € avant taxes, soit environ 5,59 € avec une TVA supposée de
+20 %, sans frais supplémentaires. Le taux et la taxe appliquée au compte peuvent
+varier. L'utilisation éventuelle d'un crédit reste à vérifier ; le statut et le solde
+estimé affichés dans la console ne permettent pas encore de conclure. Une alerte de
+budget AWS ne garantit pas à elle seule un plafond de dépense. Aucun serveur permanent
+n'a été créé à ce stade.
+
+Pour donner à `tp-cicd` un accès de création, une proposition de politique IAM a
+été préparée dans [autorisations-lightsail-tp.json](aws/autorisations-lightsail-tp.json)
+à partir des [actions envisagées](aws/actions-lightsail-iam.txt), avec
+IAM Policy Autopilot. Le champ `Id` a été retiré du résultat car il n'est pas valide
+dans une politique d'identité IAM. Une validation locale avec Parliament indique
+`IAM policy valid: True`. Cette politique a été attribuée au jeu `TPVinciLightsail`
+par l'utilisateur, et la connexion avec ce rôle a été vérifiée.
+Elle autorise la lecture des offres, la création d'instances et l'ajout d'étiquettes
+Lightsail sur le compte : `Resource: "*"` ne limite pas la création à une seule
+instance ni au tarif de 5 $. Elle ne configure pas CloudFront ni ne supprime
+d'instance ; elle ne remplace pas le jeu de permissions de ReserveLab.
+
+Une [politique de lecture des crédits](aws/autorisations-credits-lecture.json) a
+également été préparée : elle permet de lire des informations de facturation et
+les crédits, sans permettre de les modifier. Elle a été attribuée à `tp-cicd` dans
+le jeu `TPVinciCreditsLecture`. La connexion avec ce rôle fonctionne, mais AWS
+refuse encore la lecture des crédits car l'accès IAM à la facturation n'est pas
+activé pour ce compte. Le solde utilisable reste donc à confirmer.
+
+### Bonus locaux du TP 2C
+
+Le fichier [docker-compose.yml](docker-compose.yml) construit et lance l'application
+en une commande, accessible uniquement depuis l'ordinateur :
+
+```bash
+docker compose up --build
+```
+
+On peut préciser une version, par exemple `APP_VERSION=2.3.0-local docker compose up --build`.
+Un volume conserve la base des tâches entre les remplacements du conteneur.
+Vérification faite dans un projet Compose temporaire, arrêté après le test :
+
+```text
+docker compose config : OK
+Creation puis remplacement du conteneur : OK
+Tache conservee dans le volume : OK
+/health : {"status": "ok", "version": "2.3.0-local"}
+```
+
+L'image a aussi été reconstruite en `linux/amd64` et testée localement avec un
+volume `/data` : le point `/health` répond et une tâche reste présente après le
+remplacement du conteneur. L'image construite occupe 194 822 924 octets d'après
+`docker image inspect`. Ce test n'est pas un déploiement AWS.
+
+Le [manifeste Kubernetes](k8s/vincytasks.yml) décrit un `Deployment`, une mise à
+jour `RollingUpdate`, une `readinessProbe` sur `/health` et un `Service` interne.
+Le YAML et la cohérence des sélecteurs ont été vérifiés en local. Il n'a pas été
+déployé sur un cluster : l'image `1.1.0` indiquée dans le manifeste reste à publier.
+La base SQLite reste temporaire et n'est pas partagée entre les pods ; ce manifeste
+est une démonstration et ne garantit pas la conservation des données.
+
+Le bonus `release-please` n'est pas encore mis en place. Il faut d'abord articuler
+la création automatique du tag et de la release avec l'approbation de production.
+De plus, les événements créés avec le `GITHUB_TOKEN` standard ne déclenchent pas
+automatiquement les autres workflows : il faudra prévoir une authentification adaptée
+pour que la CI et le déploiement s'exécutent bien.
+
+Les captures de l'application sur AWS, de la release et du retour arrière restent à
+faire après les exécutions réelles.
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 

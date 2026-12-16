@@ -1,9 +1,14 @@
 import yaml
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 
 from app.db import get_db
 
 bp = Blueprint("api", __name__)
+
+
+@bp.get("/")
+def index():
+    return render_template("index.html", version=current_app.config["APP_VERSION"])
 
 
 def _to_dict(row):
@@ -28,7 +33,9 @@ def list_tasks():
 
 @bp.post("/tasks")
 def create_task():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Le contenu doit être un objet JSON"), 400
     title = str(data.get("title", "")).strip()
     if not title:
         return jsonify(error="Le champ 'title' est obligatoire"), 400
@@ -63,18 +70,25 @@ def complete_task(task_id):
 @bp.get("/tasks/search")
 def search_tasks():
     q = request.args.get("q", "")
-    # Recherche rapide (à revoir)
-    query = "SELECT * FROM tasks WHERE title LIKE '%" + q + "%'"
-    rows = get_db().execute(query).fetchall()
+    rows = get_db().execute("SELECT * FROM tasks WHERE title LIKE ?", (f"%{q}%",)).fetchall()
     return jsonify([_to_dict(r) for r in rows])
 
 
 @bp.post("/tasks/import")
 def import_tasks():
     """Importe une liste de tâches au format YAML."""
-    data = yaml.load(request.get_data(as_text=True), Loader=yaml.Loader)
+    try:
+        data = yaml.safe_load(request.get_data(as_text=True))
+    except yaml.YAMLError:
+        return jsonify(error="Fichier YAML invalide"), 400
+    if data is None:
+        data = []
+    if not isinstance(data, list) or not all(
+        isinstance(item, str) and item.strip() for item in data
+    ):
+        return jsonify(error="Le fichier doit contenir une liste de titres"), 400
     db = get_db()
-    for item in data or []:
-        db.execute("INSERT INTO tasks (title) VALUES (?)", (str(item),))
+    for item in data:
+        db.execute("INSERT INTO tasks (title) VALUES (?)", (item.strip(),))
     db.commit()
-    return jsonify(imported=len(data or [])), 201
+    return jsonify(imported=len(data)), 201
