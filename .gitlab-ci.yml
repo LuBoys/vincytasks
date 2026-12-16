@@ -1,0 +1,48 @@
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+stages:
+  - lint
+  - test
+
+lint:
+  stage: lint
+  image: python:3.12
+  interruptible: true
+  script:
+    - python -m pip install -r requirements-dev.txt
+    - ruff check .
+
+test:
+  stage: test
+  image: "python:${PYTHON_VERSION}"
+  interruptible: true
+  needs:
+    - lint
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.11", "3.12"]
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  cache:
+    key:
+      prefix: "pip-${PYTHON_VERSION}"
+      files:
+        - requirements.txt
+        - requirements-dev.txt
+    paths:
+      - .cache/pip/
+  script:
+    - python -m pip install -r requirements-dev.txt
+    - pytest --junitxml=rapport-tests.xml
+  artifacts:
+    name: "rapport-tests-${PYTHON_VERSION}"
+    when: always
+    paths:
+      - rapport-tests.xml
+    reports:
+      junit: rapport-tests.xml

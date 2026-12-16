@@ -180,6 +180,76 @@ Dans le workflow, `concurrency` regroupe les exécutions par branche ou pull req
 - Le test d'un échec annule une partie de la matrice : il faut regarder chaque job
   pour distinguer un test raté d'un job annulé.
 
+### Bonus – Équivalent GitLab CI
+
+Le fichier [.gitlab-ci.yml](.gitlab-ci.yml) est préparé à la racine du projet. Il
+prévoit Ruff, puis les tests Python 3.11 et 3.12, un cache pip et les rapports JUnit.
+
+| Fonction | GitHub Actions | GitLab CI |
+|---|---|---|
+| Fichier | `.github/workflows/ci.yml` | `.gitlab-ci.yml` |
+| Déclenchement | `push` et `pull_request` vers `main` | `workflow: rules` pour le push sur la branche par défaut et la merge request vers celle-ci |
+| Tâches et ordre | `jobs` et `needs: lint` | `stages`, jobs et `needs: [lint]` |
+| Versions de Python | `strategy.matrix` et `setup-python` | `parallel.matrix` et une image `python` par version |
+| Cache des dépendances | Cache pip de `setup-python` | `cache` et `PIP_CACHE_DIR` dans le dossier du projet |
+| Rapport des tests | `upload-artifact@v4` avec `if: always()` | `artifacts` avec `when: always` et `reports: junit` |
+| Annulation | `concurrency` et `cancel-in-progress` | `workflow: auto_cancel` et jobs `interruptible` |
+
+Le YAML a été lu et ses éléments principaux ont été vérifiés en local. Le fichier
+n'a pas encore été envoyé sur un projet GitLab : aucun pipeline GitLab n'a donc été
+lancé pour le moment.
+
+### Bonus – Signature SSH des commits
+
+Une clé SSH `ed25519` dédiée au TP a été créée avec une phrase secrète. Dans ce
+dépôt, `gpg.format` vaut `ssh` et `commit.gpgsign` vaut `true` : Git utilisera cette
+clé pour signer les nouveaux commits. Sa clé publique a été enregistrée comme clé de
+signature sur mon compte GitHub ; la clé privée reste sur mon ordinateur.
+
+Pour vérifier la signature sans modifier l'historique du projet, j'ai créé puis
+verifié un commit dans un dépôt temporaire. Git a reconnu une bonne signature pour
+la clé d'empreinte `SHA256:sqcYmkOZvfFQzj6Dhj0SkYZZYLbJDSylGa1eM3IMcQA`.
+
+La règle `required_signatures` est active sur `main`. Vérification des règles avec
+la commande GitHub CLI :
+
+```text
+$ gh api repos/LuBoys/vincytasks/rulesets/29570703 --jq '.enforcement, (.rules[] | .type)'
+active
+deletion
+non_fast_forward
+pull_request
+required_status_checks
+required_signatures
+```
+
+Les règles de PR et de contrôles sont restées actives, sans compte dans la liste de
+contournement. La signature sera aussi vérifiée par GitHub après l'envoi du commit.
+Après un redémarrage, la clé peut être rechargée avec
+`ssh-add ~/.ssh/id_ed25519_vincytask_signing` en saisissant sa phrase secrète.
+
+Captures à ajouter : la règle des signatures sur GitHub et le badge `Verified` du
+commit, qui ne pourra apparaître sur GitHub qu'après son envoi.
+
+### Bonus – Hook avant commit
+
+Le hook [.githooks/pre-commit](.githooks/pre-commit) lance `ruff check .` avant un
+commit. Il est activé dans ce dépôt avec `git config --local core.hooksPath .githooks`.
+Le [README](README.md) explique comment le réactiver après un clonage.
+
+J'ai testé le hook dans un dépôt temporaire, pour ne pas modifier l'historique du projet :
+
+```text
+Code correct : commit accepté (code 0)
+erreur.py:1:8: F401 [*] `os` imported but unused
+Found 1 error.
+Code avec erreur Ruff : commit refusé (code 1), HEAD inchangé
+```
+
+Dans le projet, `ruff check .` affiche `All checks passed!` et `pytest -q` affiche
+`17 passed in 0.07s`.
+Une capture du résultat du hook dans le terminal reste à ajouter.
+
 ## Jour 2 – Build, versionnement et déploiement continu
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
