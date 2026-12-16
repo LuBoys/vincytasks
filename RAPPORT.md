@@ -48,6 +48,10 @@ les changements à `main`.
   elle regroupe le rapport, les améliorations du pipeline et le test de blocage de la fusion.
   Après correction du test, `@grekszadalma` a [approuvé la version finale](https://github.com/LuBoys/vincytasks/pull/4#pullrequestreview-6352854899),
   puis la PR a été fusionnée dans `main`.
+- [PR n°6 : exercices bonus](https://github.com/LuBoys/vincytasks/pull/6) :
+  `@khiyou` a [approuvé](https://github.com/LuBoys/vincytasks/pull/6#pullrequestreview-6369002101),
+  puis la PR a été fusionnée dans `main`. Le [pipeline lancé sur `main`](https://github.com/LuBoys/vincytasks/actions/runs/49772819009)
+  a ensuite réussi pour Ruff et les deux versions de Python.
 
 Approbation de `@khiyou` et fusion de la PR de priorité :
 
@@ -195,9 +199,39 @@ prévoit Ruff, puis les tests Python 3.11 et 3.12, un cache pip et les rapports 
 | Rapport des tests | `upload-artifact@v4` avec `if: always()` | `artifacts` avec `when: always` et `reports: junit` |
 | Annulation | `concurrency` et `cancel-in-progress` | `workflow: auto_cancel` et jobs `interruptible` |
 
-Le YAML a été lu et ses éléments principaux ont été vérifiés en local. Le fichier
-n'a pas encore été envoyé sur un projet GitLab : aucun pipeline GitLab n'a donc été
-lancé pour le moment.
+Le projet a ensuite été importé sur [GitLab](https://gitlab.com/LuBoys/vincytasks).
+L'import a repris la branche `bonus/bonus-exercice` et la [merge request GitLab n°6](https://gitlab.com/LuBoys/vincytasks/-/merge_requests/6),
+avec le commit `179ac23`. La branche `main` de GitLab n'a pas encore reçu ces modifications ;
+sur GitHub, la PR du bonus a été fusionnée dans `main`.
+
+Le [pipeline GitLab n°1](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3206774627)
+a été lancé sur la merge request, sans envoyer de nouveau commit. Il a réussi en
+**71 secondes**. Les trois jobs sont au vert :
+
+| Job GitLab | Résultat | Preuve |
+|---|---|---|
+| `lint` | Ruff : `All checks passed!` | [Voir le job](https://gitlab.com/LuBoys/vincytasks/-/jobs/19030588559) |
+| `test: [3.11]` | 17 tests réussis | [Voir le job](https://gitlab.com/LuBoys/vincytasks/-/jobs/19030588560) |
+| `test: [3.12]` | 17 tests réussis | [Voir le job](https://gitlab.com/LuBoys/vincytasks/-/jobs/19030588561) |
+
+GitLab a aussi reçu les deux rapports JUnit : son résumé compte **34 tests réussis**
+au total, soit les mêmes 17 tests exécutés avec chaque version de Python.
+Extraits des journaux des jobs :
+
+```text
+lint :          All checks passed!
+test: [3.11] :  17 passed in 0.23s
+test: [3.12] :  17 passed in 0.23s
+```
+
+Capture du pipeline GitLab :
+
+![Pipeline GitLab réussi pour Ruff et les tests](captures/pipeline-gitlab.png)
+
+La configuration prévoit un pipeline de merge request : il peut être relancé depuis
+l'onglet **Pipelines** de celle-ci, sans envoyer un nouveau commit. Un pipeline
+manuel ordinaire sur la branche utilise un autre événement et ne correspond pas aux
+règles actuelles.
 
 ### Bonus – Signature SSH des commits
 
@@ -259,6 +293,18 @@ Sur un autre ordinateur, il faut disposer d'une clé de signature et configurer 
 pour cette copie du dépôt ; une nouvelle clé dédiée peut être créée et sa partie
 publique ajoutée au compte GitHub.
 
+GitHub et GitLab sont deux services différents : ajouter la clé publique sur GitHub
+ne l'ajoute pas automatiquement sur GitLab. J'ai donc ajouté la même clé
+**publique** `~/.ssh/id_ed25519_vincytask_signing.pub` à mon compte GitLab avec le
+type **Signing**. Pour la vérification, l'adresse du commit doit aussi correspondre
+à une adresse vérifiée sur ce compte. La clé privée sans `.pub` reste sur mon Mac.
+
+Après cet ajout, [GitLab indique `verified` pour le commit `2a9f1eb`](https://gitlab.com/api/v4/projects/90382716/repository/commits/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f/signature).
+Le commit `179ac23`, consulté avant l'ajout de la clé, indique encore
+[`unknown_key` sur GitLab](https://gitlab.com/api/v4/projects/90382716/repository/commits/179ac2326a72c862dfbd99c5a535e7ef70df9a15/signature)
+au dernier contrôle. La raison reste à confirmer. J'ai vérifié en local que les deux
+commits portent une signature valide avec la même clé publique.
+
 #### Vérification de la signature
 
 J'ai vérifié en local le commit qui ajoute les bonus :
@@ -287,11 +333,13 @@ required_signatures
 
 Les règles de PR et de contrôles sont restées actives, sans compte dans la liste de
 contournement. Cette règle concerne la branche `main` du dépôt sur GitHub et s'applique
-aux nouvelles modifications qui doivent la respecter. GitHub pourra vérifier la
-signature et afficher `Verified` après l'envoi du commit.
+aux nouvelles modifications qui doivent la respecter. Après l'envoi de la branche,
+GitHub indique une signature valide pour les commits
+[`2a9f1eb`](https://github.com/LuBoys/vincytasks/commit/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f)
+et [`179ac23`](https://github.com/LuBoys/vincytasks/commit/179ac2326a72c862dfbd99c5a535e7ef70df9a15).
 
 Captures à ajouter : la règle des signatures sur GitHub et le badge `Verified` du
-commit, qui ne pourra apparaître sur GitHub qu'après son envoi.
+commit.
 
 ### Bonus – Hook avant commit
 
