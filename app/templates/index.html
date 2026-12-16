@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Un espace simple pour organiser ses tâches et garder le cap.">
+  <title>VinciTasks — une chose à la fois</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="VinciTasks, accueil">
+        <span class="brand-mark" aria-hidden="true">v<span>.</span></span>
+        <span>VinciTasks</span>
+      </a>
+      <nav aria-label="Navigation principale">
+        <a href="#fonctionnement">Comment ça marche</a>
+        <a class="nav-action" href="#mes-taches">Mes tâches <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> UN PEU PLUS DE CLARTÉ</p>
+          <h1 id="hero-title">Les idées avancent,<br><em>une tâche à la fois.</em></h1>
+          <p class="hero-description">Note ce qui compte, choisis tes priorités et profite de la satisfaction de voir les choses avancer.</p>
+          <div class="hero-actions">
+            <a class="button button-dark" href="#mes-taches">Commencer ma liste <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#fonctionnement">Découvrir VinciTasks <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-note"><span aria-hidden="true">✳</span> Un espace simple pour se concentrer sur l’essentiel.</div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="visual-orbit orbit-one"></div>
+          <div class="visual-orbit orbit-two"></div>
+          <div class="preview-card">
+            <div class="preview-top"><span>AUJOURD’HUI</span><span class="preview-dots">•••</span></div>
+            <p class="preview-title">Les petits pas<br>font les grandes choses.</p>
+            <div class="preview-task"><span class="check checked">✓</span><span>Prendre un bon départ</span><span class="preview-star">✳</span></div>
+            <div class="preview-task"><span class="check"></span><span>Choisir une priorité</span><span class="preview-tag">À faire</span></div>
+            <div class="preview-task"><span class="check"></span><span>Avancer à son rythme</span></div>
+            <div class="preview-bottom"><span>UN PAS APRÈS L’AUTRE</span><span>↗</span></div>
+          </div>
+          <div class="floating-label"><span>✦</span><div><strong>À ton rythme</strong><small>chaque progrès compte</small></div></div>
+        </div>
+      </section>
+
+      <section class="features" id="fonctionnement" aria-labelledby="features-title">
+        <div class="section-heading"><p class="eyebrow">MOINS DE BRUIT, PLUS D’ÉLAN</p><h2 id="features-title">Une liste qui va à l’essentiel.</h2></div>
+        <div class="feature-grid">
+          <article><span class="feature-number">01 / NOTER</span><h3>Libère ton esprit.</h3><p>Ajoute une tâche dès qu’une idée te vient. Elle sera là quand tu en auras besoin.</p></article>
+          <article><span class="feature-number">02 / ORGANISER</span><h3>Choisis ta priorité.</h3><p>Repère rapidement ce qui peut attendre et ce qui mérite ton attention.</p></article>
+          <article><span class="feature-number">03 / AVANCER</span><h3>Célèbre les progrès.</h3><p>Marque chaque tâche terminée et regarde ta liste évoluer.</p></article>
+        </div>
+      </section>
+
+      <section class="workspace" id="mes-taches" aria-labelledby="tasks-title">
+        <div class="workspace-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> À TON TOUR</p><h2 id="tasks-title">Qu’est-ce qu’on<br><em>fait avancer ?</em></h2><p>Commence par une petite tâche. Le reste viendra ensuite.</p></div>
+        <div class="task-panel">
+          <div class="panel-heading"><div><span class="panel-kicker">TON ESPACE</span><h3>Ma liste de tâches</h3></div><span class="task-count" id="task-count">—</span></div>
+          <form id="task-form" class="task-form">
+            <label class="sr-only" for="task-title">Nom de la tâche</label>
+            <input id="task-title" name="title" type="text" placeholder="Ex. préparer mon prochain projet" maxlength="200" required>
+            <label class="sr-only" for="task-priority">Priorité</label>
+            <select id="task-priority" name="priority" aria-label="Priorité">
+              <option value="normale">Normale</option>
+              <option value="haute">Haute</option>
+              <option value="basse">Basse</option>
+            </select>
+            <button type="submit" class="button button-dark">Ajouter <span aria-hidden="true">+</span></button>
+          </form>
+          <p class="form-message" id="task-message" role="status" aria-live="polite"></p>
+          <ul id="task-list" class="task-list" aria-label="Liste des tâches"></ul>
+          <p id="empty-state" class="empty-state">Ta liste est vide pour le moment. Ajoute ta première tâche !</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><a class="brand" href="/">VinciTasks<span class="footer-dot">.</span></a><p>Une tâche après l’autre.</p><span>Version {{ version }}</span></footer>
+  </div>
+</body>
+</html>

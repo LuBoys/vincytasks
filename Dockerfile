@@ -17,7 +17,9 @@ ENV APP_VERSION=${APP_VERSION} \
     PYTHONDONTWRITEBYTECODE=1
 
 RUN groupadd --gid 10001 appgroup \
-    && useradd --uid 10001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser
+    && useradd --uid 10001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser \
+    && mkdir -p /data \
+    && chown appuser:appgroup /data
 
 WORKDIR /app
 COPY --from=build /install /usr/local

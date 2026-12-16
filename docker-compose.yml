@@ -1,0 +1,15 @@
+services:
+  vincytasks:
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-0.1.0}
+    environment:
+      VINCITASKS_DB: /data/vincitasks.db
+    ports:
+      - "127.0.0.1:${VINCYTASKS_PORT:-8000}:8000"
+    volumes:
+      - vincytasks-data:/data
+
+volumes:
+  vincytasks-data:

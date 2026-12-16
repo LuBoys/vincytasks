@@ -1,0 +1,69 @@
+name: Retour arrière en production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version à restaurer (par exemple 1.0.0, sans v)
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  rollback:
+    name: Restaurer une version
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Vérifier et récupérer l'image
+        id: image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version invalide : indique par exemple 1.0.0 sans v." >&2
+            exit 1
+          fi
+          REPOSITORY=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          IMAGE="ghcr.io/${REPOSITORY}:${VERSION}"
+          if ! docker pull "$IMAGE"; then
+            echo "Image introuvable ou inaccessible : $IMAGE" >&2
+            exit 1
+          fi
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurer l'image en production
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: bash scripts/deploy.sh production "$IMAGE"
+
+      - name: Vérifier la version restaurée
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/smoke-test.sh "$VERSION"
+
+      - name: Résumer le retour arrière
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            printf '## Retour arrière en production\n\n'
+            printf -- '- Image : %s\n' "$IMAGE"
+            printf -- '- Version : %s\n' "$VERSION"
+            printf -- '- Déclenché par : %s\n' "$GITHUB_ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"
