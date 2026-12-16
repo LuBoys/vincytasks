@@ -674,6 +674,12 @@ ni AWS. Le vrai temps de restauration de l'étape 10 reste à mesurer après pub
 Pour le réduire, on pourrait garder l'image précédente déjà disponible et prévenir
 le relecteur dès que la décision de revenir en arrière est prise.
 
+Le [workflow de retour arrière](https://github.com/LuBoys/vincytasks/actions/runs/49826142596)
+a ensuite été lancé avec la version `1.0.0`. Il attend une approbation de production :
+cette capture montre l'attente, pas encore la réussite du retour arrière.
+
+![Retour arrière en attente d'approbation](captures/jour2-retour-attente.jpg)
+
 Le TP propose `1.1.0` pour l'ajout de la priorité, mais cette fonctionnalité est déjà
 sur `main` avant la création de `v1.0.0` dans notre historique. La nouvelle page
 d'accueil apporte une fonctionnalité supplémentaire ; la validation plus stricte des
