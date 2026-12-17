@@ -1,0 +1,9 @@
+rules:
+  - id: debug-actif
+    message: Désactiver debug=True.
+    languages: [python]
+    severity: ERROR
+    pattern-either:
+      - pattern: $F(..., debug=True, ...)
+      - pattern: $APP.debug = True
+      - pattern: $APP["DEBUG"] = True

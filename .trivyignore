@@ -1,0 +1,5 @@
+# CVE-2026-119586 : sqlite-libs dans Alpine 3.25 sur aarch64.
+# Le 17/12/2026, la version corrigee n'est pas encore dans ce depot.
+# Validation : en attente du responsable securite.
+# Expiration proposee : 16/01/2027 (30 jours).
+# Aucun identifiant actif : cette ligne ne masque pas l'alerte.
