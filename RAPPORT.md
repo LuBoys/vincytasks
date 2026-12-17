@@ -356,8 +356,9 @@ contrôles. Le commit `2a9f1eb` porte le badge `Verified` :
 ### Bonus – Hook avant commit
 
 Le hook [.githooks/pre-commit](.githooks/pre-commit) lance `ruff check .` avant un
-commit. Il est activé dans ce dépôt avec `git config --local core.hooksPath .githooks`.
-Le [README](README.md) explique comment le réactiver après un clonage.
+commit. Lors du bonus, il était activé avec `git config --local core.hooksPath .githooks`.
+Au jour 3, `pre-commit` lance ce même contrôle Ruff et ajoute Gitleaks. Le
+[README](README.md) explique comment activer les deux après un clonage.
 
 Quand je valide un commit avec son message, Git lance d'abord le hook. Si Ruff trouve
 une erreur, le commit est refusé pour que je puisse la corriger. Si Ruff réussit,
@@ -852,5 +853,142 @@ Le déploiement AWS a été abandonné. Le retour arrière a été vérifié sur
 GitHub temporaire.
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
+
+### TP 3A – Recherche de secrets
+
+| Étape | Ce qui a été fait | Résultat ou preuve |
+|---|---|---|
+| 1. Inventaire | Analyse de l'historique avec Gitleaks et du code avec Bandit | Un exemple fictif trouvé dans l'historique ; une alerte Bandit sur `wsgi.py`. |
+| 2. Réaction | Procédure écrite pour le cas d'une vraie clé exposée | Révoquer d'abord, prévenir l'équipe, puis vérifier les journaux et l'historique. |
+| 3. Variables | Valeurs lues depuis l'environnement ; `SECRET_KEY` ajoutée sur GitHub | 27 tests réussis et passage de la variable au conteneur verifié en local. |
+| 4. Gitleaks | Workflow et hook préparés ; ancien exemple ignoré précisément | Scan de l'historique vert et faux jeton refusé dans un dépôt de test. |
+| 5. Workflows | Permissions limitées et actions fixées par leur SHA | Les quatre workflows passent `actionlint` en local. |
+| 6. Dependabot | Configuration hebdomadaire pour pip, GitHub Actions et Docker | Fichier prêt ; les PR Dependabot seront visibles après l'envoi sur GitHub. |
+
+Les fichiers du TP 3A ne sont pas encore envoyés : les résultats GitHub Actions et
+les futures PR Dependabot ne peuvent donc pas encore être vérifiés. Le secret
+d'environnement et les réglages GitHub indiqués plus bas existent déjà sur GitHub.
+
+#### 1. Inventaire
+
+J'ai lancé Gitleaks sur l'historique Git avec les valeurs masquées. Il signale une
+ancienne valeur dans `app/config.py` ; elle n'est plus écrite en dur dans le fichier
+actuel. J'ai confirmé qu'il s'agit d'un exemple fictif fourni pour le TP.
+
+| Fichier et ligne | Règle Gitleaks | Vrai secret ou faux positif ? | Justification |
+|---|---|---|---|
+| `app/config.py:10`, commit `f90a587` | `generic-api-key` | Exemple fictif confirmé | Valeur du support du professeur, présente dans l'historique mais retirée du code actuel. |
+
+Le scan initial trouvait **1 signalement** et renvoyait le code `1`. Les valeurs
+elles-mêmes ne sont pas recopiées dans le rapport :
+
+```text
+Gitleaks, avant l'exception : 1 signalement ; code 1
+Gitleaks, apres l'exception : 0 signalement ; code 0
+```
+
+Avec `bandit -r app wsgi.py`, le code actuel ne donne aucune alerte `B105`. Il
+signale par contre `B104` dans `wsgi.py:6` : le serveur de développement écoute sur
+toutes les interfaces. Le code contient aussi `debug=True` ; ces points seront traités
+dans la partie 3C.
+
+J'ai aussi analysé une copie temporaire de l'ancien `app/config.py` : Bandit y trouve
+deux alertes `B105`, aux lignes 8 et 10. Les outils ne donnent pas exactement la même
+liste : Gitleaks recherche des motifs de secrets dans l'historique Git, tandis que
+Bandit examine le code Python qu'on lui donne et applique ses propres règles.
+
+#### 2. Que faire si ces valeurs étaient réelles ?
+
+1. Révoquer ou désactiver les clés exposées chez le fournisseur sans attendre, au
+   plus tard sous 24 h comme le demande la PSSI, puis créer de nouvelles clés avec
+   seulement les droits nécessaires. Supprimer le texte du dépôt ne désactive pas
+   une clé.
+2. Prévenir le propriétaire du service, l'équipe et le responsable sécurité avec un
+   canal adapté, sans recopier la valeur du secret dans un message ou dans le rapport.
+3. Regarder les journaux du fournisseur, les connexions et les opérations effectuées
+   depuis l'exposition pour chercher une utilisation anormale. En cas de doute,
+   suivre la procédure d'incident de l'équipe.
+4. Mettre les nouvelles valeurs dans un gestionnaire de secrets, supprimer les valeurs
+   du code courant et relancer les controles. Vérifier aussi les copies et les accès.
+5. Si nécessaire, organiser la réécriture de l'historique avec l'équipe : elle réduit
+   la présence des valeurs dans le dépôt, mais oblige les collaborateurs à se
+   resynchroniser et ne nettoie pas automatiquement les clones, forks ou caches.
+   Elle ne remplace jamais la révocation de la clé exposée.
+
+#### 3. Mettre les secrets dans l'environnement
+
+Dans [app/config.py](app/config.py), `SECRET_KEY`, `STORAGE_ACCESS_KEY_ID` et
+`STORAGE_SECRET_ACCESS_KEY` sont lues avec `os.environ.get`. Si une variable manque,
+sa valeur par défaut est une chaîne vide ; ce n'est pas une vraie clé de production.
+
+Une nouvelle `SECRET_KEY` a été enregistrée comme secret de l'environnement GitHub
+`production`. Sa valeur n'est ni dans le code ni dans ce rapport. Le workflow de
+déploiement et celui de retour arrière la transmettent à [deploy.sh](scripts/deploy.sh),
+qui la passe au conteneur avec `-e SECRET_KEY`.
+
+J'ai reconstruit une image locale et testé avec une valeur de test générée pour
+l'occasion. Le conteneur a bien reçu la variable et l'application l'a lue. Le test
+n'affiche aucune clé. Deux tests ont aussi été ajoutés dans
+[tests/test_config.py](tests/test_config.py) pour vérifier les valeurs absentes et
+les valeurs fournies.
+
+```text
+Python 3.11 : 27 tests réussis
+Python 3.12 : 27 tests réussis
+Ruff : All checks passed!
+Variable transmise au conteneur et lue par l'application : oui
+Demarrage du conteneur sans variable : oui, valeur vide
+```
+
+#### 4. Gitleaks et hook avant commit
+
+Le fichier [.gitleaksignore](.gitleaksignore) contient uniquement l'empreinte du
+signalement `generic-api-key` confirmé comme exemple fictif. La date indiquée est
+celle de la vérification, le 17/12/2026 : il n'y avait pas de vraie clé à révoquer
+pour cet exemple. Une nouvelle fuite dans un autre commit reste détectable.
+
+Après cet ajout, le scan local de l'historique complet renvoie `0` et ne trouve plus
+de signalement non ignoré. Cela ne prouve pas qu'aucun secret n'existe : un outil peut
+en manquer, et l'exemple reste visible dans l'historique.
+
+Le workflow [security.yml](.github/workflows/security.yml) récupère l'historique
+complet. Il utilise Gitleaks v3 : la version v2 de l'énoncé est ancienne et utilise
+Node 20. Une étape supplémentaire vérifie tout l'historique, car l'action ne scanne
+pas forcément tous les anciens commits lors d'une PR ou d'un push.
+
+Le fichier [.pre-commit-config.yaml](.pre-commit-config.yaml) lance Ruff et Gitleaks
+avant un commit. `pre-commit install` a été lancé dans cette copie ; l'ancien réglage
+`core.hooksPath` a été retiré pour que Git lance bien les deux contrôles. L'ancien
+script Ruff reste utilisé. Dans un dépôt temporaire, j'ai testé un faux jeton sans
+l'envoyer sur GitHub :
+
+```text
+Commit avec code correct : accepte
+Ruff sur le code correct : reussi
+Commit avec faux jeton : refuse par Gitleaks
+Historique apres le refus : inchange
+```
+
+La [sortie complète du test](captures/jour3-hook-sortie.txt) est conservée sans
+afficher le faux jeton. La capture du terminal n'a pas pu être prise. Sur GitHub,
+**Secret scanning** et **Push protection** étaient déjà activés ; il n'a donc pas
+été nécessaire de modifier ces réglages.
+
+#### 5. Protéger les workflows
+
+Les workflows ont `permissions: {}` au niveau global puis les droits utiles pour
+chaque job. Les étapes `checkout` ne conservent pas les identifiants Git avec
+`persist-credentials: false`. Les versions de `actions/checkout` et
+`actions/setup-python` sont fixées par un SHA complet, avec la version en commentaire.
+
+J'ai vérifié qu'aucune commande `run:` n'utilise directement une expression
+`${{ github.event... }}`. Les quatre fichiers passent `actionlint` en local. Leur
+exécution réelle sur GitHub reste à vérifier quand la branche sera envoyée.
+
+#### 6. Dependabot
+
+Le fichier [dependabot.yml](.github/dependabot.yml) demande une recherche de mises à
+jour chaque semaine pour `pip`, `github-actions` et `docker`. La configuration est
+locale pour l'instant : aucune nouvelle PR Dependabot n'a été observée pour ce fichier.
 
 ## Jour 4 – DAST, non-régression, performance du pipeline

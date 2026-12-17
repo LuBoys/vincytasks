@@ -20,7 +20,9 @@ jobs:
       packages: read
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Se connecter à GHCR
         uses: docker/login-action@v3
@@ -49,6 +51,7 @@ jobs:
       - name: Restaurer l'image en production
         env:
           IMAGE: ${{ steps.image.outputs.image }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
         run: bash scripts/deploy.sh production "$IMAGE"
 
       - name: Vérifier la version restaurée

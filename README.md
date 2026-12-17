@@ -17,14 +17,17 @@ python wsgi.py                   # API sur http://localhost:8000
 
 ### Vérification avant un commit
 
-Pour activer le hook Git dans ce dépôt après un clonage :
+Pour activer les vérifications avant chaque commit, installe d'abord les dépendances
+de développement et [Gitleaks](https://github.com/gitleaks/gitleaks). Ensuite :
 
 ```bash
-git config --local core.hooksPath .githooks
+pre-commit install
 ```
 
-Le hook lance `ruff check .` avant chaque commit et bloque le commit si Ruff trouve
-une erreur ou n'est pas installé. Les dépendances de développement sont nécessaires.
+Le hook lance Ruff et cherche les secrets dans les changements ajoutés au commit.
+Il refuse le commit si un contrôle échoue. Gitleaks doit être disponible dans le
+`PATH`. Si l'ancien hook du TP a été activé avec `core.hooksPath`, supprime ce réglage
+local avant `pre-commit install` : `git config --local --unset core.hooksPath`.
 
 ## Points d'entrée
 
