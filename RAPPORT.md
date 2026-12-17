@@ -865,8 +865,7 @@ GitHub temporaire.
 | 5. Workflows | Permissions limitées et actions fixées par leur SHA | Les quatre workflows passent `actionlint` en local. |
 | 6. Dependabot | Configuration hebdomadaire pour pip, GitHub Actions et Docker | Fichier prêt ; les PR Dependabot seront visibles après l'envoi sur GitHub. |
 
-Les fichiers du TP 3A ne sont pas encore envoyés : les résultats GitHub Actions et
-les futures PR Dependabot ne peuvent donc pas encore être vérifiés. Le secret
+Les fichiers du TP 3A sont préparés sur une branche de travail. Le secret
 d'environnement et les réglages GitHub indiqués plus bas existent déjà sur GitHub.
 
 #### 1. Inventaire
@@ -988,7 +987,65 @@ exécution réelle sur GitHub reste à vérifier quand la branche sera envoyée.
 #### 6. Dependabot
 
 Le fichier [dependabot.yml](.github/dependabot.yml) demande une recherche de mises à
-jour chaque semaine pour `pip`, `github-actions` et `docker`. La configuration est
-locale pour l'instant : aucune nouvelle PR Dependabot n'a été observée pour ce fichier.
+jour chaque semaine pour `pip`, `github-actions` et `docker`. Aucune nouvelle PR
+Dependabot n'a encore été observée pour ce fichier.
+
+### TP 3B – Pipeline de sécurité
+
+| Étape | Ce qui a été fait | Résultat ou preuve |
+|---|---|---|
+| 7. Analyses | Ajout de Semgrep, Bandit, pip-audit et Trivy dans `security.yml` | Analyses lancées en local avant l'envoi. |
+| 7. SBOM | Génération d'un inventaire CycloneDX de l'image | 103 composants dans le fichier généré en local ; le workflow prévoit une conservation de 90 jours sur GitHub. |
+| 8. Contrôles | Préparation des controles à rendre obligatoires sur `main` | Les résultats GitHub restent à verifier après le lancement. |
+
+Le workflow se lance lors d'une PR vers `main`, d'un push sur `main`, chaque lundi
+à 6 h UTC ou manuellement. Les jobs sont en parallèle. Semgrep fait un rapport sans
+bloquer la PR. Gitleaks, Bandit, l'audit des dépendances et l'analyse de l'image
+sont prévus comme contrôles bloquants.
+
+Le fichier SARIF de Semgrep est envoyé à Code scanning. J'ai utilisé
+`upload-sarif` v4 au lieu de la v3 indiquée dans le TP, car GitHub annonce la fin
+de la v3 en décembre 2026. Les actions ajoutées sont fixées à leur SHA.
+
+#### Résultats en local
+
+```text
+Ruff : OK
+Python 3.11 : 27 tests réussis
+Python 3.12 : 27 tests réussis
+pip-audit -r requirements.txt : aucune vulnérabilité connue
+Trivy sur les fichiers : aucune vulnérabilité HIGH ou CRITICAL avec correctif
+Bandit : 1 alerte MEDIUM
+Semgrep : 13 avertissements
+Trivy sur l'image locale : 11 signalements HIGH
+SBOM : format CycloneDX, 103 composants
+```
+
+Ces résultats sont ceux de l'analyse locale du 17/12/2026. Les images et les bases
+de vulnérabilités évoluent : une nouvelle analyse peut donner une liste différente.
+Le détail provient des rapports des outils et les problèmes seront à corriger en 3C.
+
+| Outil | Règle | Fichier et lignes | Sévérité / constat |
+|---|---|---|---|
+| Bandit | `B104` | `wsgi.py:6` | MEDIUM : le serveur de développement écoute sur toutes les interfaces. |
+| Semgrep | `avoid_app_run_with_bad_host` | `wsgi.py:6` | warning : même point signalé sur l'adresse d'écoute. |
+| Semgrep | `dependabot-missing-cooldown` | `.github/dependabot.yml:3, 7, 11` | warning : délai d'attente absent pour les trois écosystèmes. |
+| Semgrep | `github-actions-mutable-action-tag` | `.github/workflows/cd.yml:27, 30, 38, 47, 85, 116` ; `ci.yml:51` ; `rollback.yml:28` | warning : huit actions utilisent un tag au lieu d'un SHA complet. |
+| Semgrep | `allow-privilege-escalation-no-securitycontext` | `k8s/vincytasks.yml:21` | warning : réglage de sécurité du conteneur Kubernetes à vérifier. |
+
+Trivy a trouvé les signalements suivants dans l'image locale basée sur
+`python:3.12-slim` du [Dockerfile](Dockerfile), pas dans les fichiers Python :
+
+| CVE | Paquets concernés dans l'image | Version installée → corrigée | Sévérité |
+|---|---|---|---|
+| `CVE-2026-136270` | `libc-bin`, `libc6` | `2.41-12+deb13u5` → `2.41-12+deb13u6` | HIGH |
+| `CVE-2026-107494` | `libssl3t64`, `openssl`, `openssl-provider-legacy` | `3.5.9-1~deb13u1` → `3.5.10-1~deb13u1` | HIGH |
+| `CVE-2026-124709` | `libssl3t64`, `openssl`, `openssl-provider-legacy` | `3.5.9-1~deb13u1` → `3.5.10-1~deb13u1` | HIGH |
+| `CVE-2026-124851` | `libzstd1` | `1.5.7+dfsg-1` → `1.5.7+dfsg-1+deb13u1` | HIGH |
+| `CVE-2026-150246` | `login.defs`, `passwd` | `1:4.17.4-2` → `1:4.17.5-0+deb13u1` | HIGH |
+
+L'analyse du code par Bandit et celle de l'image doivent donc échouer sur cette
+version locale. Un échec du contrôle est attendu à cette étape : il empêche de
+fusionner tant que les problèmes bloquants ne sont pas corrigés.
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
