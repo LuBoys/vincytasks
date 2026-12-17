@@ -243,41 +243,11 @@ règles actuelles.
 
 ### Bonus – Signature SSH des commits
 
-Une signature permet à GitHub de vérifier qu'un commit a été signé avec ma clé.
-J'ai créé une clé SSH `ed25519` dédiée au TP avec une phrase secrète. Elle est
-différente d'une clé utilisée pour se connecter à GitHub.
+J'ai créé une clé SSH `ed25519` dédiée au TP. La clé privée reste sur mon Mac,
+protégée par une phrase secrète. J'ai ajouté la clé publique sur GitHub et GitLab
+pour qu'ils puissent vérifier mes commits.
 
-#### Où se trouvent la clé et les réglages ?
-
-Sur mon Mac, les deux fichiers sont dans le dossier caché `~/.ssh` :
-
-- `id_ed25519_vincytask_signing` est la clé **privée**. Elle reste sur mon Mac et
-  elle est protégée par ma phrase secrète.
-- `id_ed25519_vincytask_signing.pub` est la clé **publique**. Je l'ai ajoutée à mon
-  compte GitHub comme clé de signature sous le nom `VincyTask - signature`.
-
-La clé publique est associée à mon compte GitHub : elle peut être reconnue pour mes
-commits dans d'autres dépôts si je configure Git pour l'utiliser. Avant cet ajout,
-aucune clé SSH de signature n'était enregistrée sur mon compte. La clé de connexion
-SSH déjà présente n'a pas été modifiée.
-
-Dans ce projet, les réglages Git sont enregistrés dans le fichier caché `.git/config`.
-Voici les lignes utiles, avec le nom de session du Mac remplacé par `<utilisateur>` :
-
-```ini
-[gpg]
-    format = ssh
-[user]
-    signingkey = /Users/<utilisateur>/.ssh/id_ed25519_vincytask_signing.pub
-[commit]
-    gpgsign = true
-```
-
-`gpg.format = ssh` choisit une signature SSH ; `user.signingkey` indique la clé
-publique à utiliser pour identifier la clé privée ; `commit.gpgsign = true` demande
-à Git de signer automatiquement les nouveaux commits.
-
-J'ai ajouté ces réglages avec les commandes suivantes :
+La configuration est locale à cette copie du dépôt, dans `.git/config` :
 
 ```bash
 git config --local gpg.format ssh
@@ -285,69 +255,21 @@ git config --local user.signingkey ~/.ssh/id_ed25519_vincytask_signing.pub
 git config --local commit.gpgsign true
 ```
 
-L'option `--local` concerne cette copie du dépôt et toutes ses branches. Elle ne
-configure pas automatiquement les autres dépôts ou une nouvelle copie clonée.
-Le dossier `.git` n'est pas envoyé dans les commits. J'ai aussi configuré le fichier
-`.git/allowed-signers-vincytask` pour vérifier mes signatures en local.
-
-Après un redémarrage, la clé peut être rechargée avec la commande ci-dessous. Le
-terminal demande alors la phrase secrète : elle ne doit pas être partagée.
+La première ligne choisit la signature SSH, la deuxième indique la clé et la
+dernière signe les nouveaux commits. Le dossier `.git` n'est pas envoyé sur
+GitHub. Après un redémarrage, je peux recharger la clé avec :
 
 ```bash
 ssh-add ~/.ssh/id_ed25519_vincytask_signing
 ```
 
-Sur un autre ordinateur, il faut disposer d'une clé de signature et configurer Git
-pour cette copie du dépôt ; une nouvelle clé dédiée peut être créée et sa partie
-publique ajoutée au compte GitHub.
-
-GitHub et GitLab sont deux services différents : ajouter la clé publique sur GitHub
-ne l'ajoute pas automatiquement sur GitLab. J'ai donc ajouté la même clé
-**publique** `~/.ssh/id_ed25519_vincytask_signing.pub` à mon compte GitLab avec le
-type **Signing**. Pour la vérification, l'adresse du commit doit aussi correspondre
-à une adresse vérifiée sur ce compte. La clé privée sans `.pub` reste sur mon Mac.
-
-Après cet ajout, [GitLab indique `verified` pour le commit `2a9f1eb`](https://gitlab.com/api/v4/projects/90382716/repository/commits/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f/signature).
-Le commit `179ac23`, consulté avant l'ajout de la clé, indique encore
-[`unknown_key` sur GitLab](https://gitlab.com/api/v4/projects/90382716/repository/commits/179ac2326a72c862dfbd99c5a535e7ef70df9a15/signature)
-au dernier contrôle. La raison reste à confirmer. J'ai vérifié en local que les deux
-commits portent une signature valide avec la même clé publique.
-
-#### Vérification de la signature
-
-J'ai vérifié en local le commit qui ajoute les bonus :
-
-```text
-$ git log -1 --format='%h %s | signature=%G?' 2a9f1eb
-2a9f1eb chore: ajouter les bonus CI et la signature SSH | signature=G
-```
-
-La lettre `G` indique que Git a vérifié une bonne signature avec la clé configurée
-localement. `git verify-commit 2a9f1eb` confirme aussi la signature `ED25519` de
-la clé d'empreinte `SHA256:sqcYmkOZvfFQzj6Dhj0SkYZZYLbJDSylGa1eM3IMcQA`.
-
-La règle `required_signatures` est active sur `main`. Vérification des règles avec
-la commande GitHub CLI :
-
-```text
-$ gh api repos/LuBoys/vincytasks/rulesets/29570703 --jq '.enforcement, (.rules[] | .type)'
-active
-deletion
-non_fast_forward
-pull_request
-required_status_checks
-required_signatures
-```
-
-Les règles de PR et de contrôles sont restées actives, sans compte dans la liste de
-contournement. Cette règle concerne la branche `main` du dépôt sur GitHub et s'applique
-aux nouvelles modifications qui doivent la respecter. Après l'envoi de la branche,
-GitHub indique une signature valide pour les commits
+La règle `required_signatures` est active sur `main`. Le commit
 [`2a9f1eb`](https://github.com/LuBoys/vincytasks/commit/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f)
-et [`179ac23`](https://github.com/LuBoys/vincytasks/commit/179ac2326a72c862dfbd99c5a535e7ef70df9a15).
-
-Sur GitHub, la règle de protection de `main` impose les commits signés et les trois
-contrôles. Le commit `2a9f1eb` porte le badge `Verified` :
+est indiqué `Verified` sur GitHub et
+[vérifié sur GitLab](https://gitlab.com/api/v4/projects/90382716/repository/commits/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f/signature).
+Le commit [`179ac23`](https://github.com/LuBoys/vincytasks/commit/179ac2326a72c862dfbd99c5a535e7ef70df9a15)
+reste indiqué [`unknown_key` sur GitLab](https://gitlab.com/api/v4/projects/90382716/repository/commits/179ac2326a72c862dfbd99c5a535e7ef70df9a15/signature) ;
+la raison reste à confirmer.
 
 ![Règle des commits signés et contrôles obligatoires](captures/regles-signature-controles.jpg)
 
@@ -355,70 +277,26 @@ contrôles. Le commit `2a9f1eb` porte le badge `Verified` :
 
 ### Bonus – Hook avant commit
 
-Le hook [.githooks/pre-commit](.githooks/pre-commit) lance `ruff check .` avant un
-commit. Lors du bonus, il était activé avec `git config --local core.hooksPath .githooks`.
-Au jour 3, `pre-commit` lance ce même contrôle Ruff et ajoute Gitleaks. Le
-[README](README.md) explique comment activer les deux après un clonage.
+Le hook [.githooks/pre-commit](.githooks/pre-commit) lance Ruff avant le commit.
+Dans un dépôt de test, un code correct a été accepté et un import inutilisé a été
+refusé avec l'erreur `F401`. L'historique n'a pas changé après le refus ; la capture
+originale du terminal n'a pas été prise.
 
-Quand je valide un commit avec son message, Git lance d'abord le hook. Si Ruff trouve
-une erreur, le commit est refusé pour que je puisse la corriger. Si Ruff réussit,
-Git signe le commit avec la clé SSH puis le crée en local. GitHub vérifiera ensuite
-la signature lorsque j'enverrai le commit.
-
-Le hook vérifie les fichiers Python du projet, y compris les fichiers modifiés qui ne
-sont pas encore ajoutés au commit. Il lance Ruff uniquement : les tests `pytest` sont
-lancés séparément et par le pipeline GitHub lors d'une PR vers `main`.
-
-Cette capture GitHub Actions, prise lors d'une exécution précédente, montre le
-contrôle `Lint (ruff)` au vert. Elle montre la CI GitHub, pas le hook local :
-
-![Contrôle Ruff et tests réussis dans GitHub Actions](captures/matrice-succes.jpg)
-
-J'ai testé le hook en local dans un dépôt temporaire, pour ne pas modifier l'historique
-du projet. Résultat avec un code correct, puis avec un import inutilisé :
-
-```text
-Essai du hook dans un dépôt temporaire :
-Code correct :
-All checks passed!
-Commit accepté : code 0
-Code incorrect :
-erreur.py:1:8: F401 [*] `os` imported but unused
-Found 1 error.
-Commit refusé : code 1 ; HEAD inchangé
-```
-
-J'ai aussi relancé Ruff et les tests dans le projet :
-
-```text
-$ .venv/bin/ruff check .
-All checks passed!
-
-$ .venv/bin/pytest -q
-.................                                                        [100%]
-17 passed in 0.05s
-```
-
-Une capture du résultat du hook dans le terminal reste à ajouter.
+Au jour 3, `pre-commit` lance aussi Gitleaks. Ruff contrôle le code du projet et
+Gitleaks regarde les changements préparés pour le commit. Les tests `pytest` sont
+lancés séparément et dans la CI.
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
 ### TP 2A – Construction de l'image Docker
 
-La branche de travail est `feat/conteneurisation`. Le [Dockerfile](Dockerfile) utilise
-deux étapes basées sur `python:3.12-slim` : la première installe les dépendances dans
-`/install`, puis la seconde récupère le résultat et le code nécessaire à l'application.
-Le fichier [.dockerignore](.dockerignore) exclut notamment `.git`, `.venv`, les tests
-et les bases SQLite du contexte envoyé à Docker.
+Au jour 2, le [Dockerfile](Dockerfile) utilisait deux étapes `python:3.12-slim` :
+la première installait les dépendances, la seconde gardait le code nécessaire.
+Au jour 3, la base a été remplacée par Alpine pour corriger les alertes Trivy.
+`.dockerignore` exclut notamment `.git`, `.venv`, les tests et les bases SQLite.
 
-L'application est lancée par Gunicorn sur le port 8000 avec l'utilisateur `10001`.
-La version est passée avec `APP_VERSION`, la base est créée dans
-`/tmp/vincitasks.db` et le `HEALTHCHECK` interroge `/health`.
-
-#### Essai local et comparaison
-
-J'ai construit l'image avec la version locale demandée, puis démarré le conteneur
-et contrôlé l'API et son utilisateur :
+L'application tourne avec Gunicorn sur le port 8000, sans être root. La version
+vient de `APP_VERSION` et le `HEALTHCHECK` interroge `/health`. Essai du jour 2 :
 
 ```text
 $ docker build --build-arg APP_VERSION=0.0.1-local -t vincitasks:local .
@@ -426,140 +304,40 @@ $ docker run -d --name vt -p 127.0.0.1:8000:8000 vincitasks:local
 $ curl http://127.0.0.1:8000/health
 {"status":"ok","version":"0.0.1-local"}
 $ docker exec vt id
-uid=10001(appuser) gid=10001(appgroup) groups=10001(appgroup)
-$ docker exec vt ls -l /tmp/vincitasks.db
--rw-r--r-- 1 appuser appgroup 12288 Dec 16 11:13 /tmp/vincitasks.db
-$ docker inspect --format "{{.State.Health.Status}}" vt
-healthy
+uid=10001(appuser) gid=10001(appgroup)
 ```
 
-La base a bien été créée dans `/tmp` par `appuser`, une tâche a pu être ajoutée et
-l'état du conteneur est passé à `healthy`. Le conteneur de test a ensuite été supprimé.
-J'ai aussi vérifié le contenu du dossier de l'application dans l'image :
+La base a été créée dans `/tmp`, une tâche a été ajoutée et le conteneur est passé
+`healthy`. Sans `--build-arg`, `/health` donnait `0.1.0` ; avec
+`APP_VERSION=2.0.0`, il donnait `2.0.0`.
 
-```text
-$ docker run --rm --network none --entrypoint sh vincitasks:local -c 'ls -a /app'
-.
-..
-app
-wsgi.py
-```
+Comparaison faite sur mon Mac `linux/arm64` :
 
-#### Vérification de la variable APP_VERSION
+| Base utilisée au jour 2 | Taille de l'image construite |
+|---|---:|
+| `python:3.12-slim` | 220 MB |
+| `python:3.12` | 1,64 GB |
 
-Pour vérifier la valeur par défaut et la valeur donnée au build, j'ai construit
-deux images de test. Les `sha256` ci-dessous sont leurs identifiants **locaux** ;
-ce n'est pas le digest d'une image publiée sur GHCR.
-
-```text
-$ docker build -q -t vincitasks:preuve-defaut .
-sha256:b48c268c6e0082a1a9023c3e77ad494a354ed640572fbcb4d90f2ad87466642e
-$ docker build -q --build-arg APP_VERSION=2.0.0 -t vincitasks:preuve-version .
-sha256:e2407e17df9482d86be256d69f2b31b6ad7072845901b35b159cb564bd9e52d9
-```
-
-Dans chaque image, j'ai appelé `/health` avec le client de test Flask pour lire la
-version utilisée par l'application :
-
-```text
-$ docker run --rm --network none --entrypoint python vincitasks:preuve-defaut \
-  -c 'from app import create_app; print(create_app().test_client().get("/health").get_json())'
-{'status': 'ok', 'version': '0.1.0'}
-
-$ docker run --rm --network none --entrypoint python vincitasks:preuve-version \
-  -c 'from app import create_app; print(create_app().test_client().get("/health").get_json())'
-{'status': 'ok', 'version': '2.0.0'}
-```
-
-Sans `--build-arg`, le Dockerfile utilise donc `0.1.0`. Avec `--build-arg`, il
-utilise la version demandée. Ce test interne complète le test réseau avec `curl`
-effectué sur le conteneur `vt`.
-
-J'ai reconstruit le même Dockerfile en remplaçant `python:3.12-slim` par
-`python:3.12` dans les deux étapes. Mesure avec `docker images` sur mon Mac
-(`linux/arm64`) :
-
-| Image de base | Image construite | Taille affichée |
-|---|---|---:|
-| `python:3.12-slim` | `vincitasks:local` | 220 MB |
-| `python:3.12` | `vincitasks:full` | 1,64 GB |
-
-Extrait de la commande exécutée après les deux tests de version :
-
-```text
-$ docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.Size}}' --filter reference='vincitasks:*'
-REPOSITORY   TAG              SIZE
-vincitasks   preuve-version   220MB
-vincitasks   preuve-defaut    220MB
-vincitasks   full             1.64GB
-vincitasks   local            220MB
-```
-
-Les images `vincitasks:local` et `vincitasks:full` répondent avec la version
-`0.0.1-local`. L'image slim est environ 87 % plus petite lors de cette mesure ;
-les tailles peuvent varier selon l'architecture et la version des images de base.
-
-#### Publication prévue sur GitHub
-
-Le workflow [cd.yml](.github/workflows/cd.yml) est prêt pour les pushs sur `main` et
-les tags `v*.*.*`. Il prépare Buildx, se connecte à GHCR avec `GITHUB_TOKEN`, calcule
-les tags `sha-...` et de version, puis construit l'image avec le cache GitHub Actions.
-Le job ne demande que les permissions `contents: read` et `packages: write`.
-
-Vérifications effectuées en local : `actionlint` ne signale pas d'erreur sur le
-workflow, Ruff réussit et les **17 tests** de l'application passent :
-
-```text
-$ docker run --rm --network none -i rhysd/actionlint:latest - < .github/workflows/cd.yml
-$ printf 'Code de sortie : %s\n' "$?"
-Code de sortie : 0
-
-$ .venv/bin/ruff check .
-All checks passed!
-$ .venv/bin/pytest -q
-.................                                                        [100%]
-17 passed in 0.16s
-```
-
-Après l'envoi de la branche, la [CI de la PR n°8](https://github.com/LuBoys/vincytasks/actions/runs/49785630970)
-a aussi réussi sur le commit `c645210` :
-
-| Contrôle GitHub | Résultat dans le journal | Preuve |
-|---|---|---|
-| Ruff | `All checks passed!` | [Voir le job](https://github.com/LuBoys/vincytasks/actions/runs/49785630970/job/153379803686) |
-| Python 3.11 | `17 passed in 0.17s` | [Voir le job](https://github.com/LuBoys/vincytasks/actions/runs/49785630970/job/153380017838) |
-| Python 3.12 | `17 passed in 0.23s` | [Voir le job](https://github.com/LuBoys/vincytasks/actions/runs/49785630970/job/153380017779) |
-
-La [PR n°8](https://github.com/LuBoys/vincytasks/pull/8) a été
+Le [workflow CD](.github/workflows/cd.yml) construit et publie l'image sur GHCR
+pour les pushs sur `main` et les tags `v*.*.*`. La
+[CI de la PR n°8](https://github.com/LuBoys/vincytasks/actions/runs/49785630970)
+a réussi avec Ruff et les 17 tests sur les deux versions de Python. La
+[PR n°8](https://github.com/LuBoys/vincytasks/pull/8) a été
 [approuvée par @khiyou](https://github.com/LuBoys/vincytasks/pull/8#pullrequestreview-6370197990),
-puis fusionnée dans `main` avec le commit `cfc5247`.
+puis fusionnée.
 
-`actionlint` vérifie le workflow localement ; il ne publie pas l'image et ne remplace
-pas une exécution réelle sur GitHub. Après la fusion, le [CD sur `main`](https://github.com/LuBoys/vincytasks/actions/runs/49786093324)
-a réussi et publié `ghcr.io/luboys/vincytasks:sha-cfc5247`, avec le digest
-`sha256:23b49ca4f1bba45eb6d8c0b0cec8cc6b1a3846cfc5426d27a9062dc981e6c80a`.
-Le tag annoté `v1.0.0` a ensuite été créé sur le commit `d7376c4` de `main` et
-envoyé sur GitHub. La [construction déclenchée par ce tag](https://github.com/LuBoys/vincytasks/actions/runs/49822171732)
-a réussi et a publié `ghcr.io/luboys/vincytasks:1.0.0`. La vérification du registre
-donne le digest suivant :
+Le [CD sur `main`](https://github.com/LuBoys/vincytasks/actions/runs/49786093324)
+a publié l'image du commit. Le [tag `v1.0.0`](https://github.com/LuBoys/vincytasks/actions/runs/49822171732)
+a ensuite publié `ghcr.io/luboys/vincytasks:1.0.0`, avec le digest :
 
 ```text
-$ docker buildx imagetools inspect ghcr.io/luboys/vincytasks:1.0.0
-Digest: sha256:9bc5284a2e1d6441715475ef40fcd8443561aecca7febd99e44e5d49ee851f29
-Platform: linux/amd64
+sha256:9bc5284a2e1d6441715475ef40fcd8443561aecca7febd99e44e5d49ee851f29
 ```
 
-Un **tag** est un nom lisible, comme `1.0.0`, qui peut être réutilisé pour désigner
-une image. Un **digest** est une empreinte `sha256` qui identifie précisément le
-contenu d'une image : si le contenu change, l'empreinte change aussi.
-
-Capture de la construction réussie sur le tag `v1.0.0` :
+Le tag est le nom de la version ; le digest identifie précisément le contenu de
+l'image.
 
 ![Construction de l'image 1.0.0 réussie sur GitHub Actions](captures/jour2-image-1-0-0-github.jpg)
-
-La construction affiche aussi un avertissement concernant d'anciennes versions de
-certaines actions. Il ne bloque pas cette publication et sera à traiter lors d'une
-mise à jour des actions.
 
 ### TP 2B – Environnements et création des scripts
 
@@ -719,97 +497,18 @@ avec les notes générées automatiquement.
 
 ### Page d'accueil et préparation AWS
 
-La page d'accueil présente l'application et permet d'ajouter et terminer une tâche.
-Pour préparer une démonstration publique, la recherche utilise une requête SQL
-paramétrée, l'import utilise `yaml.safe_load` avec validation, les secrets d'exemple
-ne sont plus écrits en dur et la taille des requêtes est limitée. Des tests couvrent
-notamment une tentative d'injection SQL et un document YAML dangereux.
-
-J'ai aussi mis à jour Flask, Werkzeug, Jinja2, Gunicorn et Requests après avoir
-contrôlé leurs versions. Le fichier `.gitignore` ignore maintenant les fichiers
-`.env` pour éviter d'ajouter par erreur des secrets au dépôt.
-
-Vérifications effectuées en local avec les nouvelles dépendances :
-
-```text
-Python 3.11 (conteneur Docker) : 25 passed in 0.46s
-Python 3.12 (conteneur Docker) : 25 passed in 0.25s
-ruff check --no-cache . : All checks passed!
-pip-audit -r requirements.txt : No known vulnerabilities found
-```
-
-J'ai reconstruit l'image Docker, puis testé l'application lancée en local :
-
-```text
-Page accueil : 200
-Health : {"status": "ok", "version": "1.1.0-local"}
-Creation de tache : 201 Test local
-Image Docker locale et application : OK
-```
-
-L'audit indique les vulnérabilités connues au moment du test ; il ne prouve pas
-que l'application est totalement sécurisée. Ces résultats viennent du terminal :
-ils ne sont pas des captures d'une exécution sur AWS.
-
-La capture suivante montre un essai **local** : une tâche de démonstration a été
-ajoutée avec la priorité haute dans un conteneur temporaire. Elle ne montre pas AWS.
+La page d'accueil permet d'ajouter et terminer une tâche. La recherche SQL et
+l'import YAML ont été sécurisés et testés. Les tests locaux donnaient 25 succès
+sur Python 3.11 et 3.12 ; Ruff et `pip-audit` passaient aussi.
 
 ![Page de VinciTasks et ajout d'une tâche en local](captures/jour2-application-locale.jpg)
 
-L'utilisateur `tp-cicd` s'est d'abord connecté à AWS via Identity Center avec le rôle
-de lecture réseau `ReserveLabNetworkRead`. Ce rôle ne permettait pas de consulter les
-offres Lightsail. Le jeu de permissions `TPVinciLightsail` a ensuite été attribué à
-`tp-cicd` et vérifié avec un profil AWS séparé. La consultation de l'offre en région
-Paris fonctionne :
-
-```text
-Offre IPv4 : nano_3_0, active
-Prix : 5 USD/mois ; mémoire : 0,5 Go ; disque : 20 Go
-Transfert inclus : 1 024 Go/mois ; système : Linux/Unix
-Image système : ubuntu_24_04, disponible
-Zone Paris : eu-west-3a, disponible
-```
-
-Aucune instance AWS n'a été créée pour ce TP pendant cette préparation. Le choix final
-est de ne pas déployer sur AWS et de conserver les essais GitHub Actions du TP.
-Le budget annoncé était de 5 € par mois au maximum. Le déploiement et le retour arrière
-du workflow utilisent des conteneurs temporaires du runner GitHub. Les tâches ne sont pas protégées
-par un compte utilisateur. Sans volume, la base SQLite du conteneur reste temporaire :
-cette application reste une démo de TP, pas un service destiné à des données
-confidentielles.
-
-Pour étudier les coûts, [AWS indique](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html)
-un tarif de base de 5 $/mois pour la plus petite instance Linux avec IPv4, et de
-3,50 $/mois pour la plus petite instance IPv6 seule. Ces prix sont en dollars : il
-faut encore vérifier le montant total en euros avec les taxes et les éventuels frais
-de trafic. Le test IPv6 du navigateur donnait 0/10 ; l'offre IPv4 a ensuite été
-choisie pour simplifier l'accès. À titre indicatif, avec le
-[taux BCE du 15 décembre 2026](https://www.ecb.europa.eu/stats/eurofxref/shared/pdf/2026/12/20261215.pdf),
-5 $ font environ 4,66 € avant taxes, soit environ 5,59 € avec une TVA supposée de
-20 %, sans frais supplémentaires. Le taux et la taxe appliquée au compte peuvent
-varier. L'utilisation éventuelle d'un crédit reste à vérifier ; le statut et le solde
-estimé affichés dans la console ne permettent pas encore de conclure. Une alerte de
-budget AWS ne garantit pas à elle seule un plafond de dépense. Aucun serveur permanent
-n'a été créé à ce stade.
-
-Pour donner à `tp-cicd` un accès de création, une proposition de politique IAM a
-été préparée dans [autorisations-lightsail-tp.json](aws/autorisations-lightsail-tp.json)
-à partir des [actions envisagées](aws/actions-lightsail-iam.txt), avec
-IAM Policy Autopilot. Le champ `Id` a été retiré du résultat car il n'est pas valide
-dans une politique d'identité IAM. Une validation locale avec Parliament indique
-`IAM policy valid: True`. Cette politique a été attribuée au jeu `TPVinciLightsail`
-par l'utilisateur, et la connexion avec ce rôle a été vérifiée.
-Elle autorise la lecture des offres, la création d'instances et l'ajout d'étiquettes
-Lightsail sur le compte : `Resource: "*"` ne limite pas la création à une seule
-instance ni au tarif de 5 $. Elle ne configure pas CloudFront ni ne supprime
-d'instance ; elle ne remplace pas le jeu de permissions de ReserveLab.
-
-Une [politique de lecture des crédits](aws/autorisations-credits-lecture.json) a
-également été préparée : elle permet de lire des informations de facturation et
-les crédits, sans permettre de les modifier. Elle a été attribuée à `tp-cicd` dans
-le jeu `TPVinciCreditsLecture`. La connexion avec ce rôle fonctionne, mais AWS
-refuse encore la lecture des crédits car l'accès IAM à la facturation n'est pas
-activé pour ce compte. Le solde utilisable reste donc à confirmer.
+J'ai étudié un déploiement AWS, puis décidé de ne pas l'utiliser : **aucune instance
+n'a été créée**. Les jeux de permissions `TPVinciLightsail` et
+`TPVinciCreditsLecture` ont été attribués à `tp-cicd` ; le premier permet de créer
+plusieurs ressources et n'impose pas de plafond de coût. Le crédit utilisable n'a
+pas pu être confirmé. Les essais de déploiement du TP restent donc ceux des
+conteneurs temporaires GitHub.
 
 ### Bonus locaux du TP 2C
 
@@ -856,143 +555,72 @@ GitHub temporaire.
 
 ### TP 3A – Recherche de secrets
 
-| Étape | Ce qui a été fait | Résultat ou preuve |
-|---|---|---|
-| 1. Inventaire | Analyse de l'historique avec Gitleaks et du code avec Bandit | Un exemple fictif trouvé dans l'historique ; une alerte Bandit sur `wsgi.py`. |
-| 2. Réaction | Procédure écrite pour le cas d'une vraie clé exposée | Révoquer d'abord, prévenir l'équipe, puis vérifier les journaux et l'historique. |
-| 3. Variables | Valeurs lues depuis l'environnement ; `SECRET_KEY` ajoutée sur GitHub | 27 tests réussis et passage de la variable au conteneur verifié en local. |
-| 4. Gitleaks | Workflow et hook préparés ; ancien exemple ignoré précisément | Scan de l'historique vert et faux jeton refusé dans un dépôt de test. |
-| 5. Workflows | Permissions limitées et actions fixées par leur SHA | Les quatre workflows passent `actionlint` en local. |
-| 6. Dependabot | Configuration hebdomadaire pour pip, GitHub Actions et Docker | Fichier sur la PR ; PR Dependabot à observer après la fusion dans `main`. |
-
-Les fichiers du TP 3A sont préparés sur une branche de travail. Le secret
-d'environnement et les réglages GitHub indiqués plus bas existent déjà sur GitHub.
+| Étape | Résultat |
+|---|---|
+| 1. Inventaire | Un exemple fictif trouvé dans l'historique avec Gitleaks. |
+| 2. Réaction | Procédure pour une vraie clé écrite ci-dessous. |
+| 3. Variables | Secrets lus depuis l'environnement ; 27 tests réussis au moment du test. |
+| 4. Gitleaks | Historique analysé et faux jeton refusé par le hook. |
+| 5. Workflows | Permissions réduites et actions fixées par SHA. |
+| 6. Dependabot | Configuré chaque semaine ; PR à observer après la fusion dans `main`. |
 
 #### 1. Inventaire
 
-J'ai lancé Gitleaks sur l'historique Git avec les valeurs masquées. Il signale une
-ancienne valeur dans `app/config.py` ; elle n'est plus écrite en dur dans le fichier
-actuel. J'ai confirmé qu'il s'agit d'un exemple fictif fourni pour le TP.
-
-| Fichier et ligne | Règle Gitleaks | Vrai secret ou faux positif ? | Justification |
+| Fichier et ligne | Règle | Résultat | Justification |
 |---|---|---|---|
-| `app/config.py:10`, commit `f90a587` | `generic-api-key` | Exemple fictif confirmé | Valeur du support du professeur, présente dans l'historique mais retirée du code actuel. |
+| `app/config.py:10`, commit `f90a587` | `generic-api-key` | Exemple fictif | Valeur fournie par le professeur, retirée du code actuel mais présente dans l'historique. |
 
-Le scan initial trouvait **1 signalement** et renvoyait le code `1`. Les valeurs
-elles-mêmes ne sont pas recopiées dans le rapport :
+Gitleaks trouvait un signalement avant l'exception et zéro après. Bandit trouvait
+2 alertes `B105` dans une copie de l'ancien fichier ; avant la correction 3C, il
+signalait aussi `B104` dans `wsgi.py`. Les outils ne donnent pas la même liste :
+Gitleaks cherche aussi dans l'historique, Bandit analyse les fichiers Python donnés.
 
-```text
-Gitleaks, avant l'exception : 1 signalement ; code 1
-Gitleaks, apres l'exception : 0 signalement ; code 0
-```
+#### 2. Si la clé avait été réelle
 
-Avec `bandit -r app wsgi.py`, le code actuel ne donne aucune alerte `B105`. Il
-signale par contre `B104` dans `wsgi.py:6` : le serveur de développement écoute sur
-toutes les interfaces. Le code contient aussi `debug=True` ; ces points seront traités
-dans la partie 3C.
+1. La révoquer sans attendre, au plus tard sous 24 h, puis créer une nouvelle clé
+   avec les droits nécessaires.
+2. Prévenir le propriétaire du service, l'équipe et le responsable sécurité sans
+   recopier le secret.
+3. Vérifier les journaux pour chercher un usage anormal.
+4. Mettre la nouvelle clé dans un gestionnaire de secrets et relancer les contrôles.
+5. Envisager de réécrire l'historique avec l'équipe : cela demande de resynchroniser
+   les clones, ne nettoie pas automatiquement les copies et ne remplace pas la révocation.
 
-J'ai aussi analysé une copie temporaire de l'ancien `app/config.py` : Bandit y trouve
-deux alertes `B105`, aux lignes 8 et 10. Les outils ne donnent pas exactement la même
-liste : Gitleaks recherche des motifs de secrets dans l'historique Git, tandis que
-Bandit examine le code Python qu'on lui donne et applique ses propres règles.
+#### 3. Variables d'environnement
 
-#### 2. Que faire si ces valeurs étaient réelles ?
+Dans [app/config.py](app/config.py), les trois valeurs utilisent `os.environ.get`.
+`SECRET_KEY` a été ajoutée à l'environnement GitHub `production` et est passée au
+conteneur par [deploy.sh](scripts/deploy.sh). Le passage a été testé en local sans
+afficher la clé ; 27 tests passaient sur Python 3.11 et 3.12.
 
-1. Révoquer ou désactiver les clés exposées chez le fournisseur sans attendre, au
-   plus tard sous 24 h comme le demande la PSSI, puis créer de nouvelles clés avec
-   seulement les droits nécessaires. Supprimer le texte du dépôt ne désactive pas
-   une clé.
-2. Prévenir le propriétaire du service, l'équipe et le responsable sécurité avec un
-   canal adapté, sans recopier la valeur du secret dans un message ou dans le rapport.
-3. Regarder les journaux du fournisseur, les connexions et les opérations effectuées
-   depuis l'exposition pour chercher une utilisation anormale. En cas de doute,
-   suivre la procédure d'incident de l'équipe.
-4. Mettre les nouvelles valeurs dans un gestionnaire de secrets, supprimer les valeurs
-   du code courant et relancer les controles. Vérifier aussi les copies et les accès.
-5. Si nécessaire, organiser la réécriture de l'historique avec l'équipe : elle réduit
-   la présence des valeurs dans le dépôt, mais oblige les collaborateurs à se
-   resynchroniser et ne nettoie pas automatiquement les clones, forks ou caches.
-   Elle ne remplace jamais la révocation de la clé exposée.
+#### 4. Gitleaks et hook
 
-#### 3. Mettre les secrets dans l'environnement
+[.gitleaksignore](.gitleaksignore) ignore uniquement l'empreinte de l'exemple
+fictif confirmé le 17/12/2026 : il n'y avait pas de vraie clé à révoquer. Elle reste
+visible dans l'historique et une nouvelle fuite reste détectable.
 
-Dans [app/config.py](app/config.py), `SECRET_KEY`, `STORAGE_ACCESS_KEY_ID` et
-`STORAGE_SECRET_ACCESS_KEY` sont lues avec `os.environ.get`. Si une variable manque,
-sa valeur par défaut est une chaîne vide ; ce n'est pas une vraie clé de production.
+Le [workflow sécurité](.github/workflows/security.yml) récupère l'historique avec
+`fetch-depth: 0`. Comme l'action peut ne scanner que les commits de la PR, une étape
+`gitleaks git --log-opts='--all'` vérifie tout l'historique. La version v3 est
+utilisée à la place de la v2 ancienne indiquée dans le TP.
 
-Une nouvelle `SECRET_KEY` a été enregistrée comme secret de l'environnement GitHub
-`production`. Sa valeur n'est ni dans le code ni dans ce rapport. Le workflow de
-déploiement et celui de retour arrière la transmettent à [deploy.sh](scripts/deploy.sh),
-qui la passe au conteneur avec `-e SECRET_KEY`.
-
-J'ai reconstruit une image locale et testé avec une valeur de test générée pour
-l'occasion. Le conteneur a bien reçu la variable et l'application l'a lue. Le test
-n'affiche aucune clé. Deux tests ont aussi été ajoutés dans
-[tests/test_config.py](tests/test_config.py) pour vérifier les valeurs absentes et
-les valeurs fournies.
-
-```text
-Python 3.11 : 27 tests réussis
-Python 3.12 : 27 tests réussis
-Ruff : All checks passed!
-Variable transmise au conteneur et lue par l'application : oui
-Demarrage du conteneur sans variable : oui, valeur vide
-```
-
-#### 4. Gitleaks et hook avant commit
-
-Le fichier [.gitleaksignore](.gitleaksignore) contient uniquement l'empreinte du
-signalement `generic-api-key` confirmé comme exemple fictif. La date indiquée est
-celle de la vérification, le 17/12/2026 : il n'y avait pas de vraie clé à révoquer
-pour cet exemple. Une nouvelle fuite dans un autre commit reste détectable.
-
-Après cet ajout, le scan local de l'historique complet renvoie `0` et ne trouve plus
-de signalement non ignoré. Cela ne prouve pas qu'aucun secret n'existe : un outil peut
-en manquer, et l'exemple reste visible dans l'historique.
-
-Le workflow [security.yml](.github/workflows/security.yml) récupère l'historique
-complet. Il utilise Gitleaks v3 : la version v2 de l'énoncé est ancienne et utilise
-Node 20. Une étape supplémentaire vérifie tout l'historique, car l'action ne scanne
-pas forcément tous les anciens commits lors d'une PR ou d'un push.
-
-Le fichier [.pre-commit-config.yaml](.pre-commit-config.yaml) lance Ruff et Gitleaks
-avant un commit. `pre-commit install` a été lancé dans cette copie ; l'ancien réglage
-`core.hooksPath` a été retiré pour que Git lance bien les deux contrôles. L'ancien
-script Ruff reste utilisé. Dans un dépôt temporaire, j'ai testé un faux jeton sans
-l'envoyer sur GitHub :
-
-```text
-Commit avec code correct : accepte
-Ruff sur le code correct : reussi
-Commit avec faux jeton : refuse par Gitleaks
-Historique apres le refus : inchange
-```
-
-La [sortie complète du test](captures/jour3-hook-sortie.txt) est conservée sans
-afficher le faux jeton. La capture ci-dessous montre le fichier de sortie affiché,
-pas le terminal au moment du test. Sur GitHub,
-**Secret scanning** et **Push protection** étaient déjà activés ; il n'a donc pas
-été nécessaire de modifier ces réglages.
+Avec [.pre-commit-config.yaml](.pre-commit-config.yaml), Ruff et Gitleaks se lancent
+avant le commit. Dans un dépôt temporaire, un faux jeton a été refusé et l'historique
+n'a pas changé. La [sortie enregistrée](captures/jour3-hook-sortie.txt) et la capture
+ci-dessous montrent ce résultat ; la capture montre le fichier, pas le terminal au
+moment du test. Secret scanning et Push protection étaient déjà activés sur GitHub.
 
 ![Sortie enregistrée du test du hook](captures/jour3-hook-preuve.jpg)
 
-#### 5. Protéger les workflows
+#### 5. Workflows et 6. Dependabot
 
-Les workflows ont `permissions: {}` au niveau global puis les droits utiles pour
-chaque job. Les étapes `checkout` ne conservent pas les identifiants Git avec
-`persist-credentials: false`. Les versions de `actions/checkout` et
-`actions/setup-python` sont fixées par un SHA complet, avec la version en commentaire.
+Les workflows utilisent `permissions: {}` puis les droits utiles par job,
+`persist-credentials: false` et les SHA complets pour `checkout` et `setup-python`.
+Ils passent `actionlint` en local. La CI et Gitleaks ont aussi tourné sur la PR ;
+les workflows de déploiement n'ont pas été relancés pour cette PR.
 
-J'ai vérifié qu'aucune commande `run:` n'utilise directement une expression
-`${{ github.event... }}`. Les quatre fichiers passent `actionlint` en local. La CI
-et le contrôle des secrets ont aussi été lancés sur la PR ; les workflows de
-déploiement et de retour arrière n'ont pas été relancés pour cette PR.
-
-#### 6. Dependabot
-
-Le fichier [dependabot.yml](.github/dependabot.yml) demande une recherche de mises à
-jour chaque semaine pour `pip`, `github-actions` et `docker`. Aucune nouvelle PR
-Dependabot n'a encore été observée pour ce fichier.
+[dependabot.yml](.github/dependabot.yml) vérifie chaque semaine `pip`,
+`github-actions` et `docker`. Aucune PR Dependabot n'a encore été observée.
 
 ### TP 3B – Pipeline de sécurité
 
@@ -1012,23 +640,11 @@ Le fichier SARIF de Semgrep est envoyé à Code scanning. J'ai utilisé
 `upload-sarif` v4 au lieu de la v3 indiquée dans le TP, car GitHub annonce la fin
 de la v3 en décembre 2026. Les actions ajoutées sont fixées à leur SHA.
 
-#### Résultats en local
+#### Résultats avant les corrections 3C
 
-```text
-Ruff : OK
-Python 3.11 : 27 tests réussis
-Python 3.12 : 27 tests réussis
-pip-audit -r requirements.txt : aucune vulnérabilité connue
-Trivy sur les fichiers : aucune vulnérabilité HIGH ou CRITICAL avec correctif
-Bandit : 1 alerte MEDIUM
-Semgrep : 13 avertissements
-Trivy sur l'image locale : 11 signalements HIGH
-SBOM : format CycloneDX, 103 composants
-```
-
-Ces résultats sont ceux de l'analyse locale du 17/12/2026. Les images et les bases
-de vulnérabilités évoluent : une nouvelle analyse peut donner une liste différente.
-Le détail provient des rapports des outils et les problèmes seront à corriger en 3C.
+En local le 17/12/2026 : 27 tests par version Python, Ruff et pip-audit réussis ;
+Bandit a trouvé 1 alerte, Semgrep 13 avertissements et Trivy 11 signalements HIGH.
+Le SBOM local contenait 103 composants.
 
 | Outil | Règle | Fichier et lignes | Sévérité / constat |
 |---|---|---|---|
@@ -1039,7 +655,7 @@ Le détail provient des rapports des outils et les problèmes seront à corriger
 | Semgrep | `allow-privilege-escalation-no-securitycontext` | `k8s/vincytasks.yml:21` | warning : réglage de sécurité du conteneur Kubernetes à vérifier. |
 
 Trivy a trouvé les signalements suivants dans l'image locale basée sur
-`python:3.12-slim` du [Dockerfile](Dockerfile), pas dans les fichiers Python :
+`python:3.12-slim` utilisée à cette étape, pas dans les fichiers Python :
 
 | CVE | Paquets concernés dans l'image | Version installée → corrigée | Sévérité |
 |---|---|---|---|
