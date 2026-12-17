@@ -981,8 +981,9 @@ chaque job. Les étapes `checkout` ne conservent pas les identifiants Git avec
 `actions/setup-python` sont fixées par un SHA complet, avec la version en commentaire.
 
 J'ai vérifié qu'aucune commande `run:` n'utilise directement une expression
-`${{ github.event... }}`. Les quatre fichiers passent `actionlint` en local. Leur
-exécution réelle sur GitHub reste à vérifier quand la branche sera envoyée.
+`${{ github.event... }}`. Les quatre fichiers passent `actionlint` en local. La CI
+et le contrôle des secrets ont aussi été lancés sur la PR ; les workflows de
+déploiement et de retour arrière n'ont pas été relancés pour cette PR.
 
 #### 6. Dependabot
 
@@ -994,9 +995,9 @@ Dependabot n'a encore été observée pour ce fichier.
 
 | Étape | Ce qui a été fait | Résultat ou preuve |
 |---|---|---|
-| 7. Analyses | Ajout de Semgrep, Bandit, pip-audit et Trivy dans `security.yml` | Analyses lancées en local avant l'envoi. |
-| 7. SBOM | Génération d'un inventaire CycloneDX de l'image | 103 composants dans le fichier généré en local ; le workflow prévoit une conservation de 90 jours sur GitHub. |
-| 8. Contrôles | Préparation des controles à rendre obligatoires sur `main` | Les résultats GitHub restent à verifier après le lancement. |
+| 7. Analyses | Ajout de Semgrep, Bandit, pip-audit et Trivy dans `security.yml` | Analyses lancées en local et sur la PR n°13. |
+| 7. SBOM | Génération d'un inventaire CycloneDX de l'image | 103 composants en local ; artefact enregistré 90 jours sur GitHub. |
+| 8. Contrôles | Secrets, Bandit, SCA et image rendus obligatoires sur `main` | PR bloquée : Bandit et l'analyse de l'image échouent. |
 
 Le workflow se lance lors d'une PR vers `main`, d'un push sur `main`, chaque lundi
 à 6 h UTC ou manuellement. Les jobs sont en parallèle. Semgrep fait un rapport sans
@@ -1044,8 +1045,38 @@ Trivy a trouvé les signalements suivants dans l'image locale basée sur
 | `CVE-2026-124851` | `libzstd1` | `1.5.7+dfsg-1` → `1.5.7+dfsg-1+deb13u1` | HIGH |
 | `CVE-2026-150246` | `login.defs`, `passwd` | `1:4.17.4-2` → `1:4.17.5-0+deb13u1` | HIGH |
 
-L'analyse du code par Bandit et celle de l'image doivent donc échouer sur cette
-version locale. Un échec du contrôle est attendu à cette étape : il empêche de
-fusionner tant que les problèmes bloquants ne sont pas corrigés.
+#### Vérification sur GitHub
+
+J'ai ouvert la [PR n°13](https://github.com/LuBoys/vincytasks/pull/13) en brouillon.
+Sur la [première exécution de sécurité](https://github.com/LuBoys/vincytasks/actions/runs/50032467943),
+pour le commit `e2a4aaa`, on voit :
+
+| Contrôle | Résultat sur GitHub |
+|---|---|
+| Ruff, tests Python 3.11 et 3.12 | Réussis. |
+| Secrets (Gitleaks) | Réussi, avec vérification de l'historique. |
+| Semgrep | Analyse et envoi SARIF réussis ; 13 avertissements dans Code scanning pour la PR. |
+| SCA | pip-audit et Trivy sur les fichiers réussis. |
+| Bandit | Échec : `B104` dans `wsgi.py:6`, sévérité MEDIUM. |
+| Image Trivy | Échec : 11 signalements HIGH, listés dans le tableau ci-dessus. |
+
+Le [SBOM CycloneDX](https://github.com/LuBoys/vincytasks/actions/runs/50032467943/artifacts/17105281322)
+a été créé même si l'analyse de l'image a échoué. GitHub indique une expiration
+au 17/03/2027, soit 90 jours après sa création. Les résultats SARIF sont bien
+enregistrés par GitHub pour la PR ; l'affichage complet dans Security › Code
+scanning demande une connexion au compte autorisé.
+
+La règle de `main` demande maintenant `Secrets (gitleaks)`, `bandit`, `sca` et
+`image`, en plus de Ruff et des deux tests Python déjà obligatoires. La relecture
+et les autres protections restent en place. La fusion est bloquée jusqu'à la
+correction des contrôles rouges et l'approbation demandée. Comme le nouveau workflow
+est encore dans la branche de la PR, une autre PR qui ne contient pas ce workflow
+ne pourra pas produire ces nouveaux contrôles requis avant son intégration.
+
+![CI de la PR n°13 : Ruff et les deux versions de Python réussis](captures/jour3-ci-pr13.jpg)
+
+![Analyses de sécurité de la PR n°13 : Bandit et image en échec](captures/jour3-securite-pr13.jpg)
+
+![SBOM enregistré comme artefact GitHub](captures/jour3-sbom-pr13.jpg)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
