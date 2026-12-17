@@ -1,0 +1,15 @@
+Resume des rapports produits en local
+
+Copie avec routes.py de d7333b2 et ancien wsgi.py :
+CodeQL security-extended : 3 alertes
+- py/sql-injection : app/routes.py:68
+- py/flask-debug : wsgi.py:6
+- py/unsafe-deserialization : app/routes.py:75
+Semgrep (code et configurations) : 16 alertes
+
+Code corrige :
+CodeQL security-extended : 0 alerte
+Semgrep (code et configurations) : 0 alerte
+
+La regle Semgrep personnalisee signale debug=True avant correction et pas apres.
+CodeQL et Semgrep ne couvrent pas exactement les memes fichiers ni les memes regles.

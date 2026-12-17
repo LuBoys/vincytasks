@@ -1,0 +1,11 @@
+Test local de Cosign avec une cle temporaire et un fichier de test.
+Aucun service de signature distant utilise ; OIDC GitHub non teste ici.
+
+Using payload from: message.txt
+Signing artifact...
+Wrote bundle to file signature.json
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the blob.
+Verified OK
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the blob.
+Error: failed to verify signature: could not verify message: invalid signature when validating ASN.1 encoded signature
+error during command execution: failed to verify signature: could not verify message: invalid signature when validating ASN.1 encoded signature

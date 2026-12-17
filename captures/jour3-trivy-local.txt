@@ -1,0 +1,9 @@
+Resume Trivy des images construites en local
+
+Image finale amd64, sans filtre des correctifs : 0 alerte(s) HIGH/CRITICAL
+
+Image finale arm64, sans filtre des correctifs : 1 alerte(s) HIGH/CRITICAL
+- CVE-2026-119586 / sqlite-libs : 3.54.1-r0 -> 3.54.1-r1
+
+Le correctif annonce pour arm64 est absent du depot Alpine 3.25 lors du test.
+Aucune exception active : la CVE reste detectee.

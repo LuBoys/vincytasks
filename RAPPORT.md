@@ -863,7 +863,7 @@ GitHub temporaire.
 | 3. Variables | Valeurs lues depuis l'environnement ; `SECRET_KEY` ajoutée sur GitHub | 27 tests réussis et passage de la variable au conteneur verifié en local. |
 | 4. Gitleaks | Workflow et hook préparés ; ancien exemple ignoré précisément | Scan de l'historique vert et faux jeton refusé dans un dépôt de test. |
 | 5. Workflows | Permissions limitées et actions fixées par leur SHA | Les quatre workflows passent `actionlint` en local. |
-| 6. Dependabot | Configuration hebdomadaire pour pip, GitHub Actions et Docker | Fichier prêt ; les PR Dependabot seront visibles après l'envoi sur GitHub. |
+| 6. Dependabot | Configuration hebdomadaire pour pip, GitHub Actions et Docker | Fichier sur la PR ; PR Dependabot à observer après la fusion dans `main`. |
 
 Les fichiers du TP 3A sont préparés sur une branche de travail. Le secret
 d'environnement et les réglages GitHub indiqués plus bas existent déjà sur GitHub.
@@ -969,9 +969,12 @@ Historique apres le refus : inchange
 ```
 
 La [sortie complète du test](captures/jour3-hook-sortie.txt) est conservée sans
-afficher le faux jeton. La capture du terminal n'a pas pu être prise. Sur GitHub,
+afficher le faux jeton. La capture ci-dessous montre le fichier de sortie affiché,
+pas le terminal au moment du test. Sur GitHub,
 **Secret scanning** et **Push protection** étaient déjà activés ; il n'a donc pas
 été nécessaire de modifier ces réglages.
+
+![Sortie enregistrée du test du hook](captures/jour3-hook-preuve.jpg)
 
 #### 5. Protéger les workflows
 
@@ -1079,5 +1082,60 @@ ne pourra pas produire ces nouveaux contrôles requis avant son intégration.
 ![Analyses de sécurité de la PR n°13 : Bandit et image en échec](captures/jour3-securite-pr13.jpg)
 
 ![SBOM enregistré comme artefact GitHub](captures/jour3-sbom-pr13.jpg)
+
+### TP 3C – Corrections et conformité
+
+| Étape | Travail réalisé |
+|---|---|
+| 9. Code et tests | `debug=False` et écoute sur `127.0.0.1`. Tests de sécurité regroupés dans `tests/test_security.py`. Actions fixées par SHA, délai Dependabot et sécurité Kubernetes ajoutés après les alertes Semgrep. |
+| 10. Dépendances | `pip-audit` ne trouve rien dans `requirements.txt`. L'image est passée à Python Alpine et ses paquets sont mis à jour. |
+| 11. Exception | Le risque ARM est noté dans `.trivyignore`, en commentaire et sans masquer l'alerte. Validation du responsable sécurité en attente. |
+| 12. PSSI | Matrice des règles R1 à R10 ci-dessous. |
+
+Pour les tests SQL et YAML, j'ai rejoué les tests existants dans une copie avec
+`routes.py` du commit `d7333b2` : ils échouent sur cet ancien fichier et passent
+sur le code déjà corrigé au jour 2. Les deux tests du serveur échouent avant la
+correction puis passent après. Le [détail des sorties](captures/jour3-tests-securite.txt)
+est conservé.
+
+```text
+Python 3.11 et 3.12 : 31 tests réussis chacun
+Ruff et Bandit : OK
+pip-audit : aucune vulnérabilité connue
+Semgrep : 0 alerte sur le code et les configurations analysés
+Trivy image amd64 : 0 alerte HIGH/CRITICAL, sans filtre des correctifs
+```
+
+Sur mon Mac ARM, Trivy trouve encore `CVE-2026-119586` dans `sqlite-libs` : le
+correctif annoncé n'est pas encore disponible dans le dépôt Alpine pour cette
+architecture au moment du test. Il n'est pas ignoré et devra être revérifié.
+Le [résumé Trivy](captures/jour3-trivy-local.txt) montre les deux architectures.
+
+![Sorties des tests de sécurité avant et après correction](captures/jour3-tests-securite.jpg)
+
+Pour les bonus, CodeQL trouve 3 alertes sur la copie ancienne et 0 sur le code
+corrigé ; Semgrep en trouve 16 puis 0. Les deux outils n'analysent pas exactement
+les mêmes fichiers ni les mêmes règles. La règle Semgrep `debug=True` a été testée.
+Le [résumé des analyses](captures/jour3-codeql-resultats.txt) contient le détail.
+
+Cosign est préparé pour signer avec OIDC et vérifier avant déploiement et retour
+arrière. Un [test local](captures/jour3-cosign-local.txt) avec une clé temporaire
+accepte une signature valide et refuse un contenu modifié. Ce test, sans journal
+de transparence, ne vérifie pas OIDC ; le workflow utilise la vérification normale.
+Les anciennes images non signées seront refusées. CodeQL et Cosign devront aussi
+être vérifiés sur GitHub après l'envoi de cette branche.
+
+| Règle | Contrôle automatique | Où | Preuve | Limite ou suite |
+|---|---|---|---|---|
+| R1 Secrets | Gitleaks | Hook et job `secrets` | Hook refusé, PR n°13 verte | Exemple fictif encore dans l'historique ; une fuite peut être manquée. |
+| R2 Revue | Approbation requise | Règle de `main` et environnement `production` | Réglages GitHub | Vérifier aussi l'origine des tags de déploiement. |
+| R3 Vulnérabilités | pip-audit et Trivy | Jobs `sca` et `image` | Résultats locaux | Une alerte ARM reste ; Trivy ignore celles sans correctif dans la CI. |
+| R4 Analyse du code | Bandit, Semgrep, CodeQL | Workflow sécurité | Tests et rapports locaux | Semgrep et CodeQL ne sont pas des contrôles obligatoires. |
+| R5 Image | Utilisateur non root et Trivy | Dockerfile et job `image` | Image locale testée | Le scan de PR ne garantit pas chaque image publiée par tag. |
+| R6 SBOM | Génération CycloneDX | Job `image` | Artefact de la PR n°13 | À relier à chaque image réellement publiée. |
+| R7 Permissions | Droits par job et secret d'environnement | Workflows et GitHub | Fichiers et réglages | Les droits restent à vérifier régulièrement. |
+| R8 Exceptions | Non couverte | `.trivyignore` commenté | Validation en attente | Faire valider par le responsable et limiter à 30 jours. |
+| R9 Tests dynamiques | Non couverte | Aucun job DAST | Aucune preuve | Ajouter un contrôle DAST en recette. |
+| R10 Conservation | Conservation 90 jours | Réglage Actions et artefact SBOM | Réglage GitHub et artefact | Vérifier le réglage de conservation régulièrement. |
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
