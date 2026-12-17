@@ -724,8 +724,9 @@ Trivy image amd64 : 0 alerte HIGH/CRITICAL, sans filtre des correctifs
 
 Sur mon Mac ARM, Trivy trouve encore `CVE-2026-119586` dans `sqlite-libs` : le
 correctif annoncé n'est pas encore disponible dans le dépôt Alpine pour cette
-architecture au moment du test. Il n'est pas ignoré et devra être revérifié.
-Le [résumé Trivy](captures/jour3-trivy-local.txt) montre les deux architectures.
+architecture au moment du test. Le scan local ne l'ignore pas ; il faudra le
+revérifier. La CI ignore les alertes sans correctif. Le
+[résumé Trivy](captures/jour3-trivy-local.txt) montre les deux architectures.
 
 ![Sorties des tests de sécurité avant et après correction](captures/jour3-tests-securite.jpg)
 
@@ -734,21 +735,30 @@ corrigé ; Semgrep en trouve 16 puis 0. Les deux outils n'analysent pas exacteme
 les mêmes fichiers ni les mêmes règles. La règle Semgrep `debug=True` a été testée.
 Le [résumé des analyses](captures/jour3-codeql-resultats.txt) contient le détail.
 
+Sur la [PR n°14](https://github.com/LuBoys/vincytasks/pull/14), les
+[contrôles de sécurité](https://github.com/LuBoys/vincytasks/actions/runs/50072271949)
+du commit `0273ae9` passent. CodeQL et Semgrep ne trouvent aucune alerte.
+Ruff et les tests Python passent aussi. Le
+[SBOM](https://github.com/LuBoys/vincytasks/actions/runs/50072271949/artifacts/17126290055)
+est conservé 90 jours.
+
+![Contrôles de sécurité réussis sur la PR n°14](captures/jour3-securite-pr14.jpg)
+
 Cosign est préparé pour signer avec OIDC et vérifier avant déploiement et retour
 arrière. Un [test local](captures/jour3-cosign-local.txt) avec une clé temporaire
 accepte une signature valide et refuse un contenu modifié. Ce test, sans journal
 de transparence, ne vérifie pas OIDC ; le workflow utilise la vérification normale.
-Les anciennes images non signées seront refusées. CodeQL et Cosign devront aussi
-être vérifiés sur GitHub après l'envoi de cette branche.
+Les anciennes images non signées seront refusées. La signature OIDC reste à
+tester lors d'un prochain déploiement.
 
 | Règle | Contrôle automatique | Où | Preuve | Limite ou suite |
 |---|---|---|---|---|
-| R1 Secrets | Gitleaks | Hook et job `secrets` | Hook refusé, PR n°13 verte | Exemple fictif encore dans l'historique ; une fuite peut être manquée. |
+| R1 Secrets | Gitleaks | Hook et job `secrets` | Hook refusé, Gitleaks vert sur PR n°14 | Exemple fictif encore dans l'historique ; une fuite peut être manquée. |
 | R2 Revue | Approbation requise | Règle de `main` et environnement `production` | Réglages GitHub | Vérifier aussi l'origine des tags de déploiement. |
 | R3 Vulnérabilités | pip-audit et Trivy | Jobs `sca` et `image` | Résultats locaux | Une alerte ARM reste ; Trivy ignore celles sans correctif dans la CI. |
-| R4 Analyse du code | Bandit, Semgrep, CodeQL | Workflow sécurité | Tests et rapports locaux | Semgrep et CodeQL ne sont pas des contrôles obligatoires. |
+| R4 Analyse du code | Bandit, Semgrep, CodeQL | Workflow sécurité | PR n°14 et rapports locaux | Semgrep et CodeQL ne sont pas des contrôles obligatoires. |
 | R5 Image | Utilisateur non root et Trivy | Dockerfile et job `image` | Image locale testée | Le scan de PR ne garantit pas chaque image publiée par tag. |
-| R6 SBOM | Génération CycloneDX | Job `image` | Artefact de la PR n°13 | À relier à chaque image réellement publiée. |
+| R6 SBOM | Génération CycloneDX | Job `image` | Artefact de la PR n°14 | À relier à chaque image réellement publiée. |
 | R7 Permissions | Droits par job et secret d'environnement | Workflows et GitHub | Fichiers et réglages | Les droits restent à vérifier régulièrement. |
 | R8 Exceptions | Non couverte | `.trivyignore` commenté | Validation en attente | Faire valider par le responsable et limiter à 30 jours. |
 | R9 Tests dynamiques | Non couverte | Aucun job DAST | Aucune preuve | Ajouter un contrôle DAST en recette. |
