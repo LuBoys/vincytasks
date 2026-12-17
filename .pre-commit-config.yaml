@@ -1,0 +1,15 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff
+        entry: .githooks/pre-commit
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: gitleaks
+        name: Gitleaks
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+        always_run: true

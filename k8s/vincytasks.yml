@@ -20,6 +20,8 @@ spec:
       containers:
         - name: vincytasks
           image: ghcr.io/luboys/vincytasks:1.1.0
+          securityContext:
+            allowPrivilegeEscalation: false
           ports:
             - name: http
               containerPort: 8000

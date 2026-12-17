@@ -1,0 +1,25 @@
+Test du hook dans un depot temporaire, sans push
+
+$ git commit -m "test: code valide"
+Ruff.....................................................................Passed
+Gitleaks.................................................................Passed
+[main (root-commit) 100608d] test: code valide
+ 4 files changed, 34 insertions(+)
+ create mode 100755 .githooks/pre-commit
+ create mode 100644 .gitleaksignore
+ create mode 100644 .pre-commit-config.yaml
+ create mode 100644 exemple.py
+
+$ git commit -m "test: secret fictif"
+Ruff.....................................................................Passed
+Gitleaks.................................................................Failed
+- hook id: gitleaks
+- exit code: 1
+
+10:27AM INF 0 commits scanned.
+10:27AM INF scanned ~49 bytes (49 bytes) in 21.1ms
+10:27AM WRN leaks found: 1
+
+
+Code de retour : 1
+Historique inchange apres refus : oui

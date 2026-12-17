@@ -1,6 +1,6 @@
 #partie build
 
-FROM python:3.12-slim AS build
+FROM python:3.12-alpine3.25 AS build
 
 WORKDIR /app
 COPY requirements.txt .
@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 
 #partie run
-FROM python:3.12-slim AS runtime
+FROM python:3.12-alpine3.25 AS runtime
 
 ARG APP_VERSION=0.1.0
 ENV APP_VERSION=${APP_VERSION} \
@@ -16,8 +16,9 @@ ENV APP_VERSION=${APP_VERSION} \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-RUN groupadd --gid 10001 appgroup \
-    && useradd --uid 10001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser \
+RUN apk upgrade --no-cache \
+    && addgroup -S -g 10001 appgroup \
+    && adduser -S -D -H -u 10001 -G appgroup -s /sbin/nologin appuser \
     && mkdir -p /data \
     && chown appuser:appgroup /data
 

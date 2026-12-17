@@ -1,0 +1,44 @@
+SERVEUR : TESTS AVANT CORRECTION
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+______ test_development_server_is_local_and_without_debug[host-127.0.0.1] ______
+tests/test_security.py:35: in test_development_server_is_local_and_without_debug
+    assert options[setting] == expected
+E   AssertionError: assert '0.0.0.0' == '127.0.0.1'
+E     
+E     - 127.0.0.1
+E     + 0.0.0.0
+_______ test_development_server_is_local_and_without_debug[debug-False] ________
+tests/test_security.py:35: in test_development_server_is_local_and_without_debug
+    assert options[setting] == expected
+E   assert True == False
+=========================== short test summary info ============================
+FAILED tests/test_security.py::test_development_server_is_local_and_without_debug[host-127.0.0.1]
+FAILED tests/test_security.py::test_development_server_is_local_and_without_debug[debug-False]
+2 failed, 2 deselected in 0.04s
+
+
+SQL ET YAML : TESTS REJOUES AVEC routes.py DU COMMIT d7333b2
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________________________ test_search_treats_sql_as_text ________________________
+tests/test_security.py:13: in test_search_treats_sql_as_text
+    assert resp.get_json() == []
+E   AssertionError: assert [{'done': Fal...âche privée'}] == []
+E     
+E     Left contains one more item: {'done': False, 'id': 1, 'priority': 'normale', 'title': 'Tâche privée'}
+E     Use -v to get more diff
+_______________________ test_import_rejects_unsafe_yaml ________________________
+tests/test_security.py:20: in test_import_rejects_unsafe_yaml
+    assert resp.status_code == 400
+E   assert 201 == 400
+E    +  where 201 = <WrapperTestResponse streamed [201 CREATED]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_security.py::test_search_treats_sql_as_text - AssertionErro...
+FAILED tests/test_security.py::test_import_rejects_unsafe_yaml - assert 201 =...
+2 failed, 2 deselected in 0.07s
+
+
+TESTS DE SECURITE APRES CORRECTION
+......                                                                   [100%]
+6 passed in 0.15s
