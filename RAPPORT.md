@@ -999,10 +999,11 @@ Dependabot n'a encore été observée pour ce fichier.
 | 7. SBOM | Génération d'un inventaire CycloneDX de l'image | 103 composants en local ; artefact enregistré 90 jours sur GitHub. |
 | 8. Contrôles | Secrets, Bandit, SCA et image rendus obligatoires sur `main` | PR bloquée : Bandit et l'analyse de l'image échouent. |
 
-Le workflow se lance lors d'une PR vers `main`, d'un push sur `main`, chaque lundi
-à 6 h UTC ou manuellement. Les jobs sont en parallèle. Semgrep fait un rapport sans
-bloquer la PR. Gitleaks, Bandit, l'audit des dépendances et l'analyse de l'image
-sont prévus comme contrôles bloquants.
+Le workflow est configuré pour se lancer lors d'une PR vers `main`, d'un push sur
+`main`, chaque lundi à 6 h UTC ou manuellement. La planification et le lancement
+manuel seront disponibles quand le fichier sera présent sur `main`. Les jobs sont
+en parallèle. Le contrôle Semgrep n'est pas obligatoire ; Gitleaks, Bandit, l'audit
+des dépendances et l'analyse de l'image sont des contrôles bloquants.
 
 Le fichier SARIF de Semgrep est envoyé à Code scanning. J'ai utilisé
 `upload-sarif` v4 au lieu de la v3 indiquée dans le TP, car GitHub annonce la fin
