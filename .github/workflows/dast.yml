@@ -1,0 +1,29 @@
+name: DAST Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_run, types: [completed]
+
+permissions: {}
+
+jobs:
+  dast:
+    name: DAST Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Lancer le scan DAST avec OWASP ZAP
+        uses: zaproxy/action-full-scan@v0.7.0
+        with:
+          target: "http://localhost:8000"
+          rules_file_name: "owasp-zap-rules.txt"
