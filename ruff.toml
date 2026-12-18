@@ -1,5 +1,7 @@
 line-length = 100
 target-version = "py311"
 
+extend-exclude = ["Ressources_TP4"]
+
 [lint]
 select = ["E", "F", "I", "W"]

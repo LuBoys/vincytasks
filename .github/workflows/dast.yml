@@ -1,29 +1,54 @@
 name: DAST Scan
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Construction et publication de l'image"]
+    types: [completed]
     branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_run, types: [completed]
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   dast:
-    name: DAST Scan
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write
     steps:
       - name: Récupérer le code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      - name: Lancer le scan DAST avec OWASP ZAP
-        uses: zaproxy/action-full-scan@v0.7.0
+      - name: Démarrer la recette
+        run: |
+          docker build -t vincitasks:dast .
+          docker run -d --name vincitasks-recette -p 127.0.0.1:8000:8000 vincitasks:dast
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health; then break; fi
+            sleep 2
+          done
+          curl -fsS -X POST http://localhost:8000/tasks \
+            -H 'Content-Type: application/json' -d '{"title":"Tâche de test"}'
+
+      - name: Scanner avec ZAP
+        run: |
+          chmod a+w "$PWD"
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8000/tasks -c zap-rules.tsv \
+            -r zap-rapport.html -J zap-rapport.json -I
+
+      - name: Archiver les rapports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          target: "http://localhost:8000"
-          rules_file_name: "owasp-zap-rules.txt"
+          name: zap-rapport
+          path: |
+            zap-rapport.html
+            zap-rapport.json
+
+      - name: Arrêter la recette
+        if: always()
+        run: docker rm -f vincitasks-recette || true

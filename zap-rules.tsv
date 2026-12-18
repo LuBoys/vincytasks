@@ -1,3 +1,7 @@
 10021	FAIL	(X-Content-Type-Options Header Missing)
 10038	WARN	(Content Security Policy (CSP) Header Not Set)
 10049	IGNORE	(Non-Storable Content)
+10055	WARN	(CSP directive without fallback)
+90004	WARN	(Cross-origin policy headers)
+10063	WARN	(Permissions Policy Header Not Set)
+10031	WARN	(Potential XSS - verify escaping)

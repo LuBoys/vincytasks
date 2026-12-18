@@ -485,3 +485,37 @@ J’ai testé [ma règle Semgrep](.semgrep/debug.yml) sur deux versions de `wsgi
 [Cosign a signé l’image avec OIDC](https://github.com/LuBoys/vincytasks/actions/runs/50089061635). La vérification a réussi avant le démarrage en recette. Le [test local](captures/jour3-cosign-local.txt) a aussi rejeté un fichier modifié.
 
 ![Extraits des résultats de Semgrep et de GitHub CLI](captures/bonus-jour3.jpg)
+
+## Jour 4 – DAST et performance
+
+### Étape 1 – DAST avec ZAP
+
+Le [workflow DAST](.github/workflows/dast.yml) démarre une recette temporaire après un CD réussi. Il crée une tâche, puis ZAP analyse `/tasks`. Le lancement manuel est aussi possible. Les rapports HTML et JSON sont archivés par GitHub Actions.
+
+Les règles viennent de [zap-rules.tsv](zap-rules.tsv).
+
+| Règle | Choix | Pourquoi |
+|---|---|---|
+| 10021 | FAIL | Sans `nosniff`, le navigateur peut interpréter un contenu avec un mauvais type. |
+| 10038 | WARN | La politique CSP limite les sources autorisées. À vérifier avant de la rendre bloquante. |
+| 10049 | IGNORE | Une réponse non stockable n’est pas une faille à bloquer. Le cache sera vérifié à l’étape 2. |
+
+En local, ZAP a terminé avec **0 FAIL, 4 WARN, 1 IGNORE et 63 PASS**. Les [rapports HTML](captures/jour4-zap-rapport.html) et [JSON](captures/jour4-zap-rapport.json) viennent de ce scan. Le spider a aussi visité la page d’accueil.
+
+| Alerte observée | Décision | Justification |
+|---|---|---|
+| 10055 CSP | WARN | Une directive manque. À corriger pour limiter les sources. |
+| 90004 COEP, COOP, CORP | WARN | Les en-têtes d’isolation sont absents. Vérifier les besoins de la page. |
+| 10063 Permissions Policy | WARN | Les permissions du navigateur ne sont pas limitées. |
+| 10031 Attribut HTML contrôlable | WARN | Vérifier l’échappement des données affichées. |
+| 10049 Cache | IGNORE | Le stockage en cache seul ne prouve pas une faille. |
+
+La règle 10021 reste en FAIL si l’en-tête `nosniff` manque. La règle 10038 reste en WARN pour la CSP absente. La PSSI R9 demande un scan avant production. Le workflow GitHub reste à lancer sur le dépôt pour vérifier son déclenchement et l’archive.
+
+### Étape 2 – En-têtes de sécurité
+
+Les en-têtes `nosniff` et CSP existaient déjà dans [app/__init__.py](app/__init__.py). J’ai ajouté `Cache-Control: no-store` et mis `default-src 'none'` dans la CSP. Les scripts et styles du site restent autorisés.
+
+Les [tests des en-têtes](tests/test_en_tetes.py) passent sur quatre routes, dont une réponse 404. Les 35 tests du projet et Ruff passent en local.
+
+Le nouveau [rapport ZAP HTML](captures/jour4-zap-entetes.html) et le [JSON](captures/jour4-zap-entetes.json) donnent **0 FAIL, 4 WARN, 1 IGNORE et 63 PASS**. Les avertissements restants concernent la CSP, les en-têtes d’isolation, les permissions et un attribut HTML à vérifier.
