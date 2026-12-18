@@ -40,4 +40,3 @@ local avant `pre-commit install` : `git config --local --unset core.hooksPath`.
 | POST | /tasks/<id>/done | Marque une tâche comme terminée |
 | GET | /tasks/search?q= | Recherche par titre |
 | POST | /tasks/import | Import YAML d'une liste de titres |
-# vincytasks

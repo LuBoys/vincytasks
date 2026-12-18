@@ -1,2 +1,0 @@
-# Source d'analyse IAM uniquement, sans operation de modification.
-aws billing get-credits --account-id 111122223333 --start-date 2026-01-01T00:00:00Z --no-payer-account-flag --region us-east-1

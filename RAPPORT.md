@@ -6,7 +6,9 @@ Dépôt : https://github.com/LuBoys/vincytasks
 
 ## Jour 1 – Contrôle des changements et pipeline CI
 
-### Protection de la branche `main`
+### TP 1A – Protection de `main` et première PR
+
+J’ai travaillé seul et demandé une relecture à un camarade. Le [modèle de PR](.github/pull_request_template.md) rappelle les tests à vérifier. [CODEOWNERS](.github/CODEOWNERS) indique qui doit relire les changements.
 
 - Une pull request est obligatoire pour éviter les modifications directes sur `main`.
 - Une approbation est demandée pour qu'une autre personne relise le code.
@@ -15,7 +17,7 @@ Dépôt : https://github.com/LuBoys/vincytasks
 - Les conversations doivent être résolues avant la fusion pour ne pas oublier les remarques.
 - La suppression de la branche et les pushs forcés sont interdits pour protéger l'historique.
 - La liste de contournement est vide : aucun compte n'est prévu pour ignorer ces règles.
-- Les trois contrôles CI sont obligatoires et la branche doit être à jour avant la fusion.
+- La branche doit être à jour et les trois contrôles CI doivent passer pour éviter de fusionner du code qui casse les tests.
 
 ### Preuve du refus de push direct
 
@@ -31,40 +33,16 @@ Le champ `priority` accepte `basse`, `normale` et `haute`. Sans valeur donnée, 
 
 ### Pull requests, approbations et fusions
 
-Une pull request sert à proposer les changements d'une branche vers `main`. Le relecteur
-peut ajouter un commentaire et approuver la modification. Apres la revue, le merge ajoute
-les changements à `main`.
-
-- [PR n°1 : code de départ et règles](https://github.com/LuBoys/vincytasks/pull/1) :
-  fusionnée avec le même commit que la PR n°2, qui contenait aussi ses changements.
-  Aucune approbation séparée n'est enregistrée sur cette PR.
-- [PR n°2 : priorité des tâches](https://github.com/LuBoys/vincytasks/pull/2) :
-  `@khiyou` a [approuvé avec le commentaire « Test ok »](https://github.com/LuBoys/vincytasks/pull/2#pullrequestreview-6349787478),
-  puis la PR a été fusionnée.
-- [PR n°3 : premier pipeline](https://github.com/LuBoys/vincytasks/pull/3) :
-  `@grekszadalma` a [approuvé avec le commentaire « ok for me »](https://github.com/LuBoys/vincytasks/pull/3#pullrequestreview-6349959391),
-  puis la PR a été fusionnée.
-- [PR n°4 : test d'échec et nouveau pipeline](https://github.com/LuBoys/vincytasks/pull/4) :
-  elle regroupe le rapport, les améliorations du pipeline et le test de blocage de la fusion.
-  Après correction du test, `@grekszadalma` a [approuvé la version finale](https://github.com/LuBoys/vincytasks/pull/4#pullrequestreview-6352854899),
-  puis la PR a été fusionnée dans `main`.
-- [PR n°6 : exercices bonus](https://github.com/LuBoys/vincytasks/pull/6) :
-  `@khiyou` a [approuvé](https://github.com/LuBoys/vincytasks/pull/6#pullrequestreview-6369002101),
-  puis la PR a été fusionnée dans `main`. Le [pipeline lancé sur `main`](https://github.com/LuBoys/vincytasks/actions/runs/49772819009)
-  a ensuite réussi pour Ruff et les deux versions de Python.
-
-Approbation de `@khiyou` et fusion de la PR de priorité :
+@khiyou a approuvé la [PR n°2 sur les priorités](https://github.com/LuBoys/vincytasks/pull/2#pullrequestreview-6349787478) et @grekszadalma la [PR n°3 sur la CI](https://github.com/LuBoys/vincytasks/pull/3#pullrequestreview-6349959391). Les deux ont été fusionnées.
 
 ![Approbation et fusion de la PR de priorité](captures/approbation-priorite.jpg)
-
-Approbation de `@grekszadalma` et fusion de la PR du premier pipeline :
 
 ![Approbation et fusion de la PR du pipeline](captures/approbation-pipeline.jpg)
 
 Les commits de la priorité suivent le format demandé : `feat: ajout du champ priorité`
 et `test: vérifier les priorités des tâches`.
 
-### Verification des tests dans le terminal
+### Vérification des tests dans le terminal
 
 Commandes lancées en local avec Python 3.12 :
 
@@ -80,10 +58,7 @@ $ .venv/bin/pytest -q
 17 passed in 0.07s
 ```
 
-Les 17 tests passent et Ruff ne trouve pas d'erreur. Sur GitHub Actions, les 17 tests
-passent aussi pour Python 3.11 et Python 3.12.
-
-### TP 1B – Premier pipeline et test en echec
+### TP 1B – Premier pipeline et test en échec
 
 Le workflow se lance sur les pushs vers `main` et sur les pull requests qui visent `main`.
 Il a seulement la permission `contents: read` pour lire le dépôt.
@@ -99,8 +74,6 @@ montre cette erreur dans les logs :
 AssertionError: assert 'ok' == 'ko'
 ```
 
-Capture de l'exécution en echec sur GitHub Actions :
-
 ![Pipeline GitHub Actions en échec](captures/pipeline-echec.jpg)
 
 L'échec a été constaté environ **22 secondes après la fin du push**. Un retour rapide
@@ -113,48 +86,27 @@ est revenue au vert.
 ### TP 1C – Deux jobs, rapports et cache
 
 Dans le [workflow CI](.github/workflows/ci.yml), le job `lint` lance Ruff d'abord. Le job `test` dépend de
-`lint` grâce à `needs: lint`, puis s'execute avec une matrice Python 3.11 et 3.12.
+`lint` grâce à `needs: lint`, puis s'exécute avec une matrice Python 3.11 et 3.12.
 Les deux versions ont chacune réussi les 17 tests et produit un rapport JUnit.
 
-Après la fusion de la PR n°4, le [pipeline sur main](https://github.com/LuBoys/vincytasks/actions/runs/49561080786)
-est passé au vert. Voici les resultats relevés dans ses logs :
-
-| Contrôle | Résultat dans les logs | Preuve GitHub |
-|---|---|---|
-| Ruff | `All checks passed!` | [Job Lint](https://github.com/LuBoys/vincytasks/actions/runs/49561080786/job/152600644506) |
-| Python 3.11 | `17 passed in 0.17s` | [Job Python 3.11](https://github.com/LuBoys/vincytasks/actions/runs/49561080786/job/152600761277) |
-| Python 3.12 | `17 passed in 0.14s` | [Job Python 3.12](https://github.com/LuBoys/vincytasks/actions/runs/49561080786/job/152600761322) |
-
-La page de cette exécution contient aussi les deux fichiers `rapport-tests-3.11` et
-`rapport-tests-3.12`, dans **Artifacts**. L'action `upload-artifact@v4` utilise
-`if: always()` pour envoyer un rapport même si les tests échouent, sauf si le job est
-annulé avant les tests. Le cache `pip` utilise `requirements.txt` et
-`requirements-dev.txt` pour sa clé.
-
-Capture du deuxième passage, avec les trois contrôles au vert :
+Après la fusion de la PR n°4, [les trois contrôles ont réussi](https://github.com/LuBoys/vincytasks/actions/runs/49561080786).
+GitHub conserve les deux rapports JUnit même en cas d’échec grâce à `if: always()`.
 
 ![Ruff et tests Python 3.11 et 3.12 réussis sur GitHub Actions](captures/matrice-succes.jpg)
 
-J'ai relevé la durée de l'étape d'installation des dépendances sur les executions :
+Temps de `pip install` relevés dans les logs.
 
-| Installation des dépendances | Durée observée |
-|---|---|
-| Ancien pipeline sans cache, Python 3.12 | 5 secondes |
-| Premier passage avec cache, Python 3.12 | 4 secondes |
-| Deuxième passage avec cache, Python 3.12 | 2 secondes |
-| Premier passage avec cache, Python 3.11 | 3 secondes |
-| Deuxième passage avec cache, Python 3.11 | 3 secondes |
+| Python | Sans cache | [Premier passage](https://github.com/LuBoys/vincytasks/actions/runs/49557629465/attempts/1) | [Deuxième passage](https://github.com/LuBoys/vincytasks/actions/runs/49557629465/attempts/2) |
+|---|---:|---:|---:|
+| 3.12 | 5 s | 4 s | 2 s |
+| 3.11 | Non mesuré | 3 s | 3 s |
 
-[Premier passage](https://github.com/LuBoys/vincytasks/actions/runs/49557629465/attempts/1) :
-les caches sont créés. [Deuxième passage](https://github.com/LuBoys/vincytasks/actions/runs/49557629465/attempts/2) :
-les logs indiquent que les caches sont retrouvés et restaurés. Sur ces passages,
-l'installation de Python 3.12 est passée de 4 à 2 secondes ; celle de Python 3.11 est
-restée à 3 secondes. Les durées sont arrondies à la seconde et peuvent varier.
+Le premier passage crée le cache et le deuxième le réutilise. J’ai gagné 2 secondes sur Python 3.12 entre les deux passages. Sur 3.11, je n’ai vu aucune différence.
 
-### Controles obligatoires et badge
+### Contrôles obligatoires et badge
 
 La règle GitHub de `main` demande les trois contrôles `Lint (ruff)`,
-`Tests (Python 3.11)` et `Tests (Python 3.12)`, avec une branche à jour. Pour verifier
+`Tests (Python 3.11)` et `Tests (Python 3.12)`, avec une branche à jour. Pour vérifier
 le blocage, j'ai de nouveau changé temporairement le résultat attendu de `test_health`
 de `ok` à `ko`. [Cette exécution](https://github.com/LuBoys/vincytasks/actions/runs/49558325333)
 a échoué en Python 3.12 ; Python 3.11 a été annulé automatiquement par la matrice,
@@ -171,23 +123,11 @@ car les contrôles obligatoires n'étaient pas tous réussis :
 J'ai ensuite annulé le changement du test avec `git revert` pour remettre `ok`.
 L'approbation précédente a été annulée par GitHub après le nouveau commit ;
 `@grekszadalma` a ensuite approuvé la version corrigée avant sa fusion.
-Un badge CI et l'annulation des anciennes exécutions sur une même branche ont été ajoutés.
-Le badge se trouve en haut du [README](README.md) et reflète l'état du workflow sur GitHub.
-Dans le workflow, `concurrency` regroupe les exécutions par branche ou pull request et
-`cancel-in-progress: true` annule une execution encore en cours lorsqu'un nouveau commit arrive.
-
-### Difficultés rencontrées
-
-- La règle de protection devait cibler `main` pour être appliquée.
-- Le code de départ a dû passer par une pull request car la protection était déjà active.
-- Les relecteurs devaient accepter leur invitation pour pouvoir approuver les changements.
-- Le test d'un échec annule une partie de la matrice : il faut regarder chaque job
-  pour distinguer un test raté d'un job annulé.
+Le badge du [README](README.md) montre le résultat de la CI. Avec `cancel-in-progress: true`, un nouveau push annule le test en cours sur la même branche.
 
 ### Bonus – Équivalent GitLab CI
 
-Le fichier [.gitlab-ci.yml](.gitlab-ci.yml) est préparé à la racine du projet. Il
-prévoit Ruff, puis les tests Python 3.11 et 3.12, un cache pip et les rapports JUnit.
+J’ai repris la CI dans [.gitlab-ci.yml](.gitlab-ci.yml). Les deux pipelines lancent Ruff avant les tests.
 
 | Fonction | GitHub Actions | GitLab CI |
 |---|---|---|
@@ -199,47 +139,13 @@ prévoit Ruff, puis les tests Python 3.11 et 3.12, un cache pip et les rapports 
 | Rapport des tests | `upload-artifact@v4` avec `if: always()` | `artifacts` avec `when: always` et `reports: junit` |
 | Annulation | `concurrency` et `cancel-in-progress` | `workflow: auto_cancel` et jobs `interruptible` |
 
-Le projet a ensuite été importé sur [GitLab](https://gitlab.com/LuBoys/vincytasks).
-L'import a repris la branche `bonus/bonus-exercice` et la [merge request GitLab n°6](https://gitlab.com/LuBoys/vincytasks/-/merge_requests/6),
-avec le commit `179ac23`. Après la réussite de son pipeline, la merge request a été
-fusionnée dans `main` sur GitLab avec le commit `5c4c9a10`. Sur GitHub, la PR du
-bonus avait déjà été fusionnée dans `main`. Les autres modifications du jour 2 ne
-sont pas automatiquement synchronisées entre les deux plateformes.
+Le [pipeline GitLab](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3206774627) a réussi en **71 secondes** sur la [merge request n°6](https://gitlab.com/LuBoys/vincytasks/-/merge_requests/6).
 
-Le [pipeline GitLab n°1](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3206774627)
-a été lancé sur la merge request, sans envoyer de nouveau commit. Il a réussi en
-**71 secondes**. Les trois jobs sont au vert :
-
-| Job GitLab | Résultat | Preuve |
-|---|---|---|
-| `lint` | Ruff : `All checks passed!` | [Voir le job](https://gitlab.com/LuBoys/vincytasks/-/jobs/19030588559) |
-| `test: [3.11]` | 17 tests réussis | [Voir le job](https://gitlab.com/LuBoys/vincytasks/-/jobs/19030588560) |
-| `test: [3.12]` | 17 tests réussis | [Voir le job](https://gitlab.com/LuBoys/vincytasks/-/jobs/19030588561) |
-
-GitLab a aussi reçu les deux rapports JUnit : son résumé compte **34 tests réussis**
-au total, soit les mêmes 17 tests exécutés avec chaque version de Python.
-Extraits des journaux des jobs :
-
-```text
-lint :          All checks passed!
-test: [3.11] :  17 passed in 0.23s
-test: [3.12] :  17 passed in 0.23s
-```
-
-Capture du pipeline GitLab :
+Ruff a réussi et les 17 tests sont passés sur chacune des deux versions de Python.
 
 ![Pipeline GitLab réussi pour Ruff et les tests](captures/pipeline-gitlab.png)
 
-Après la fusion, le [pipeline de la branche `main`](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3208281727)
-a également réussi : trois jobs et 34 tests exécutés au total sur les deux versions
-de Python, en 1 min 17 s.
-
-![Pipeline GitLab réussi sur main après la fusion](captures/jour2-gitlab-main.jpg)
-
-La configuration prévoit un pipeline de merge request : il peut être relancé depuis
-l'onglet **Pipelines** de celle-ci, sans envoyer un nouveau commit. Un pipeline
-manuel ordinaire sur la branche utilise un autre événement et ne correspond pas aux
-règles actuelles.
+Le [pipeline sur main](https://gitlab.com/LuBoys/vincytasks/-/pipelines/3208281727) a aussi réussi. [Voir la capture](captures/jour2-gitlab-main.jpg).
 
 ### Bonus – Signature SSH des commits
 
@@ -255,21 +161,10 @@ git config --local user.signingkey ~/.ssh/id_ed25519_vincytask_signing.pub
 git config --local commit.gpgsign true
 ```
 
-La première ligne choisit la signature SSH, la deuxième indique la clé et la
-dernière signe les nouveaux commits. Le dossier `.git` n'est pas envoyé sur
-GitHub. Après un redémarrage, je peux recharger la clé avec :
-
-```bash
-ssh-add ~/.ssh/id_ed25519_vincytask_signing
-```
-
 La règle `required_signatures` est active sur `main`. Le commit
 [`2a9f1eb`](https://github.com/LuBoys/vincytasks/commit/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f)
 est indiqué `Verified` sur GitHub et
 [vérifié sur GitLab](https://gitlab.com/api/v4/projects/90382716/repository/commits/2a9f1ebaaadbdf5da19777ecde7f5e3cc475456f/signature).
-Le commit [`179ac23`](https://github.com/LuBoys/vincytasks/commit/179ac2326a72c862dfbd99c5a535e7ef70df9a15)
-reste indiqué [`unknown_key` sur GitLab](https://gitlab.com/api/v4/projects/90382716/repository/commits/179ac2326a72c862dfbd99c5a535e7ef70df9a15/signature) ;
-la raison reste à confirmer.
 
 ![Règle des commits signés et contrôles obligatoires](captures/regles-signature-controles.jpg)
 
@@ -277,20 +172,15 @@ la raison reste à confirmer.
 
 ### Bonus – Hook avant commit
 
-Le hook [.githooks/pre-commit](.githooks/pre-commit) lance Ruff avant le commit.
-Dans un dépôt de test, un code correct a été accepté et un import inutilisé a été
-refusé avec l'erreur `F401`. L'historique n'a pas changé après le refus ; la capture
-originale du terminal n'a pas été prise.
+Dans un dépôt de test, j’ai essayé de faire un commit avec un import inutilisé. Le [hook Ruff](.githooks/pre-commit) a refusé le commit avec l’erreur `F401`.
 
-Au jour 3, `pre-commit` lance aussi Gitleaks. Ruff contrôle le code du projet et
-Gitleaks regarde les changements préparés pour le commit. Les tests `pytest` sont
-lancés séparément et dans la CI.
+![Sortie enregistrée du hook Ruff](captures/bonus-jour1.jpg)
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
 ### TP 2A – Construction de l'image Docker
 
-Au jour 2, le [Dockerfile](Dockerfile) utilisait deux étapes `python:3.12-slim` :
+Au jour 2, le [Dockerfile de la version 1.1.0](https://github.com/LuBoys/vincytasks/blob/v1.1.0/Dockerfile) utilisait deux étapes `python:3.12-slim` :
 la première installait les dépendances, la seconde gardait le code nécessaire.
 Au jour 3, la base a été remplacée par Alpine pour corriger les alertes Trivy.
 `.dockerignore` exclut notamment `.git`, `.venv`, les tests et les bases SQLite.
@@ -318,13 +208,7 @@ Comparaison faite sur mon Mac `linux/arm64` :
 | `python:3.12-slim` | 220 MB |
 | `python:3.12` | 1,64 GB |
 
-Le [workflow CD](.github/workflows/cd.yml) construit et publie l'image sur GHCR
-pour les pushs sur `main` et les tags `v*.*.*`. La
-[CI de la PR n°8](https://github.com/LuBoys/vincytasks/actions/runs/49785630970)
-a réussi avec Ruff et les 17 tests sur les deux versions de Python. La
-[PR n°8](https://github.com/LuBoys/vincytasks/pull/8) a été
-[approuvée par @khiyou](https://github.com/LuBoys/vincytasks/pull/8#pullrequestreview-6370197990),
-puis fusionnée.
+Le [workflow CD](.github/workflows/cd.yml) publie l’image sur GHCR pour les pushs sur `main` et les tags `v*.*.*`.
 
 Le [CD sur `main`](https://github.com/LuBoys/vincytasks/actions/runs/49786093324)
 a publié l'image du commit. Le [tag `v1.0.0`](https://github.com/LuBoys/vincytasks/actions/runs/49822171732)
@@ -334,8 +218,7 @@ a ensuite publié `ghcr.io/luboys/vincytasks:1.0.0`, avec le digest :
 sha256:9bc5284a2e1d6441715475ef40fcd8443561aecca7febd99e44e5d49ee851f29
 ```
 
-Le tag est le nom de la version ; le digest identifie précisément le contenu de
-l'image.
+Le tag donne un nom à une version et peut changer de cible. Le digest identifie le contenu exact de l’image.
 
 ![Construction de l'image 1.0.0 réussie sur GitHub Actions](captures/jour2-image-1-0-0-github.jpg)
 
@@ -347,76 +230,9 @@ production demande l'approbation de `@khiyou` ou `@grekszadalma` et empêche la
 personne ayant déclenché le déploiement d'approuver son propre job. GitHub demande
 l'accord d'une seule des personnes désignées.
 
-Pour le point 1 de l'étape 6, j'ai créé :
+En recette, [deploy.sh](scripts/deploy.sh) démarre l’image par son digest. Ensuite, [smoke-test.sh](scripts/smoke-test.sh) compare la version de `/health` à celle attendue. Après approbation, la production reprend la même image et refait le test.
 
-- [.gitattributes](.gitattributes), pour garder les fins de ligne LF des scripts ;
-- [scripts/deploy.sh](scripts/deploy.sh), qui démarre le conteneur de l'environnement ;
-- [scripts/smoke-test.sh](scripts/smoke-test.sh), qui vérifie que `/health` répond avec
-  la version attendue.
-
-Le test de fumée utilise `grep -F` pour comparer la version comme du texte : un point
-dans une version doit correspondre à un vrai point, pas à n'importe quel caractère.
-
-Essai avec l'image locale ; les lignes indiquant les codes ont été affichées par la
-commande de test après l'exécution des scripts :
-
-```text
-$ bash scripts/deploy.sh tp2b-test vincitasks:local
-Déploiement de vincitasks:local sur tp2b-test
-58b028deb8d7734412c41c9a767791fd34c4561c525e75c7c94190b12dc9b28a
-$ bash scripts/smoke-test.sh 0.0.1-local
-curl: (52) Empty reply from server
-Version correcte : code 0
-$ bash scripts/smoke-test.sh 0x0x1-local
-Version inattendue : {"status":"ok","version":"0.0.1-local"}
-Version incorrecte : code 1
-```
-
-La première requête a eu lieu pendant le démarrage : le script a réessayé et le
-test a réussi. Le second test a bien refusé une mauvaise version. J'ai aussi simulé
-une application qui ne répond pas : le script s'arrête avec le code 1. Le conteneur
-de test a ensuite été supprimé.
-
-#### Étape 6 – Transmettre l'image et préparer les déploiements
-
-Le job `image` expose maintenant deux informations pour les jobs suivants :
-`version` et `image`. La seconde contient l'adresse GHCR et le digest de l'image,
-sous la forme `ghcr.io/luboys/vincytasks@sha256:...`. Si le digest manque, le job
-s'arrête au lieu d'envoyer une adresse incomplète.
-
-Le job `deploy-recette` attend la construction de l'image, se connecte à GHCR,
-démarre cette image par son digest et vérifie la version avec le test de fumée.
-Le job `deploy-production` attend la réussite de la recette et l'approbation de
-l'environnement de production. Il effectue les mêmes opérations, puis prépare un
-résumé avec l'image, la version, le commit, son auteur et la personne qui a lancé
-le workflow. Chaque job de déploiement possède seulement les droits de lecture
-nécessaires pour le code et les packages.
-
-Vérifications effectuées en local :
-
-- `actionlint` ne signale pas d'erreur dans le workflow ; Ruff et les 17 tests passent.
-- La création de la référence a été simulée avec un digest d'exemple : le nom du
-  dépôt est mis en minuscules et un digest vide provoque bien un code d'erreur 1.
-- Le résumé de production a été généré avec des valeurs d'exemple et contient les
-  informations attendues.
-- Les commandes des jobs de recette et de production ont chacune démarré puis
-  vérifié l'image locale par son digest. Résultat :
-
-```text
-deploy-recette : vincitasks@sha256:0d6374976005da77e5e0f9d758be36c90f3c061f7a1079efd8d34a892770ebf0
-deploy-recette : {"status":"ok","version":"0.0.1-local"} ; test réussi
-deploy-production : vincitasks@sha256:0d6374976005da77e5e0f9d758be36c90f3c061f7a1079efd8d34a892770ebf0
-deploy-production : {"status":"ok","version":"0.0.1-local"} ; test réussi
-```
-
-Ces premiers essais utilisaient une image **locale**. Les modifications ont ensuite
-été envoyées dans la [PR n°10](https://github.com/LuBoys/vincytasks/pull/10).
-Sur GitHub, Ruff a réussi et les tests ont donné `25 passed` avec Python 3.11 et
-`25 passed` avec Python 3.12. La PR a été approuvée puis fusionnée par @khiyou.
-
-![Contrôles de la PR n°10 réussis](captures/jour2-controles-pr10.jpg)
-
-![Approbation et fusion de la PR n°10](captures/jour2-pr10-fusionnee.jpg)
+[Contrôles de la PR n°10](captures/jour2-controles-pr10.jpg) · [Approbation et fusion](captures/jour2-pr10-fusionnee.jpg)
 
 Après la fusion, le [pipeline de déploiement](https://github.com/LuBoys/vincytasks/actions/runs/49824219696)
 a construit l'image et le job de recette a réussi, avec connexion à GHCR et test de
@@ -424,8 +240,7 @@ fumée. La capture suivante montre la production en attente d'une approbation :
 
 ![Production en attente d'approbation après une recette réussie](captures/jour2-attente-production.jpg)
 
-Ces jobs démarrent des conteneurs temporaires sur GitHub Actions. Ils ne constituent
-pas encore un déploiement sur un serveur AWS.
+Ces conteneurs tournent le temps du job GitHub Actions.
 
 ### TP 2C – Release et retour arrière
 
@@ -433,26 +248,29 @@ Le [workflow CD](.github/workflows/cd.yml) contient un job `release` qui attend 
 production et ne s'exécute que pour un tag commençant par `v`. Il utilise
 `gh release create` avec les notes automatiques et vérifie que le tag existe.
 
+Le TP demande `1.1.0` pour la priorité. Ce serait une version mineure car les anciennes requêtes fonctionnent encore grâce à la valeur par défaut `normale`. Dans mon dépôt, cette option existait déjà dans `1.0.0`.
+
+Après l’accord de @khiyou, le [job de production](https://github.com/LuBoys/vincytasks/actions/runs/49825535820/job/153519961290) a démarré l’image et vérifié la version. Le [pipeline](https://github.com/LuBoys/vincytasks/actions/runs/49825535820) a ensuite créé la [release v1.1.0](https://github.com/LuBoys/vincytasks/releases/tag/v1.1.0).
+
+| Résumé du déploiement | Valeur |
+|---|---|
+| Image | `ghcr.io/luboys/vincytasks:1.1.0` |
+| Digest utilisé | `sha256:e2d7b0b006c570e81a9f1a2120e89031a4f424e5b8780e7c04b7b6761fd3a271` |
+| Commit et auteur | [cc6ed51](https://github.com/LuBoys/vincytasks/commit/cc6ed51) par @khiyou |
+
+![Image 1.1.0 construite et recette réussie, production en attente](captures/jour2-version-1-1-recette.jpg)
+
+![Pipeline 1.1.0 approuvé, production et release réussies](captures/jour2-production-release-reussie.jpg)
+
+![Release GitHub v1.1.0](captures/jour2-release-1-1.jpg)
+
+#### Retour de 1.1.0 à 1.0.0
+
 Le [workflow de retour arrière](.github/workflows/rollback.yml) se lance manuellement
 avec un numéro comme `1.0.0`. Il utilise l'environnement `production`, vérifie le
 format de la version et la disponibilité de l'image, puis exécute le déploiement et
 le test de fumée. Une version mal formée ou une image inaccessible arrête le job.
 
-Vérifications locales : les deux fichiers passent `actionlint`. Le test de la
-préparation du retour arrière accepte `1.0.0`, refuse une version invalide et
-s'arrête si le téléchargement de l'image est simulé en échec.
-
-J'ai aussi simulé le passage de `1.1.0` à `1.0.0` avec deux images construites sur
-mon Mac :
-
-```text
-Avant retour arrière : {"status": "ok", "version": "1.1.0"}
-Page d’accueil, CSS et JavaScript : accessibles dans le conteneur
-Après retour arrière : {"status": "ok", "version": "1.0.0"}
-Temps local mesuré : 2.54 secondes
-```
-
-Ce temps est **une simulation locale** : il ne comprend ni GitHub ni l'approbation.
 Pour réduire une durée de restauration, on pourrait garder l'image précédente déjà
 disponible et prévenir le relecteur dès que la décision de revenir en arrière est prise.
 
@@ -470,99 +288,19 @@ avec le test de fumée. Le workflow s'est terminé en succès.
 
 ![Étapes de téléchargement et de vérification du retour arrière](captures/jour2-retour-etapes.jpg)
 
-GitHub affiche **17 min 58 s** entre le lancement et la fin du workflow, attente de
-l'approbation comprise. Le job a ensuite duré **15 s**. Ce test démarre un conteneur
-temporaire sur un runner GitHub : ce n'est pas la durée de restauration d'un serveur
-permanent ni la mesure d'une panne réelle.
+Le retour arrière a pris **17 min 58 s** au total, dont **15 s** pour le job. L’attente de validation explique l’essentiel du délai. Le test utilisait un conteneur temporaire sur GitHub Actions.
 
-Le TP propose `1.1.0` pour l'ajout de la priorité, mais cette fonctionnalité est déjà
-sur `main` avant la création de `v1.0.0` dans notre historique. La nouvelle page
-d'accueil apporte une fonctionnalité supplémentaire ; la validation plus stricte des
-imports doit aussi être vérifiée pour les clients existants avant de conclure à une
-compatibilité complète. Après la fusion de la PR n°10, le tag `v1.1.0` a été créé
-sur le commit `cc6ed51` et envoyé sur GitHub. Son
-[pipeline de publication](https://github.com/LuBoys/vincytasks/actions/runs/49825535820)
-a publié l'image `ghcr.io/luboys/vincytasks:1.1.0`, puis la recette a réussi. Le digest
-vérifié avec `docker buildx imagetools inspect` est
-`sha256:e2d7b0b006c570e81a9f1a2120e89031a4f424e5b8780e7c04b7b6761fd3a271`.
-@khiyou a approuvé la production, puis le déploiement et le test de fumée ont
-réussi. Le dernier job a créé la [release GitHub v1.1.0](https://github.com/LuBoys/vincytasks/releases/tag/v1.1.0)
-avec les notes générées automatiquement.
+### Bonus – Docker Compose et Kubernetes
 
-![Image 1.1.0 construite et recette réussie, production en attente](captures/jour2-version-1-1-recette.jpg)
+J’ai lancé [Docker Compose](docker-compose.yml) avec `docker compose up --build`. Pour le test, j’ai choisi le port local 18763 et la version `2.3.0-local`. La route `/health` renvoie bien cette version.
 
-![Pipeline 1.1.0 approuvé, production et release réussies](captures/jour2-production-release-reussie.jpg)
+Dans le [manifeste Kubernetes](k8s/vincytasks.yml), le `Deployment` utilise `RollingUpdate` et vérifie `/health` avant de recevoir du trafic. J’ai vérifié les ports et les sélecteurs du `Service` en local, sans déployer sur un cluster.
 
-![Release GitHub v1.1.0](captures/jour2-release-1-1.jpg)
-
-### Page d'accueil et préparation AWS
-
-La page d'accueil permet d'ajouter et terminer une tâche. La recherche SQL et
-l'import YAML ont été sécurisés et testés. Les tests locaux donnaient 25 succès
-sur Python 3.11 et 3.12 ; Ruff et `pip-audit` passaient aussi.
-
-![Page de VinciTasks et ajout d'une tâche en local](captures/jour2-application-locale.jpg)
-
-J'ai étudié un déploiement AWS, puis décidé de ne pas l'utiliser : **aucune instance
-n'a été créée**. Les jeux de permissions `TPVinciLightsail` et
-`TPVinciCreditsLecture` ont été attribués à `tp-cicd` ; le premier permet de créer
-plusieurs ressources et n'impose pas de plafond de coût. Le crédit utilisable n'a
-pas pu être confirmé. Les essais de déploiement du TP restent donc ceux des
-conteneurs temporaires GitHub.
-
-### Bonus locaux du TP 2C
-
-Le fichier [docker-compose.yml](docker-compose.yml) construit et lance l'application
-en une commande, accessible uniquement depuis l'ordinateur :
-
-```bash
-docker compose up --build
-```
-
-On peut préciser une version, par exemple `APP_VERSION=2.3.0-local docker compose up --build`.
-Un volume conserve la base des tâches entre les remplacements du conteneur.
-Vérification faite dans un projet Compose temporaire, arrêté après le test :
-
-```text
-docker compose config : OK
-Creation puis remplacement du conteneur : OK
-Tache conservee dans le volume : OK
-/health : {"status": "ok", "version": "2.3.0-local"}
-```
-
-L'image a aussi été reconstruite en `linux/amd64` et testée localement avec un
-volume `/data` : le point `/health` répond et une tâche reste présente après le
-remplacement du conteneur. L'image construite occupe 194 822 924 octets d'après
-`docker image inspect`. Ce test n'est pas un déploiement AWS.
-
-Le [manifeste Kubernetes](k8s/vincytasks.yml) décrit un `Deployment`, une mise à
-jour `RollingUpdate`, une `readinessProbe` sur `/health` et un `Service` interne.
-Le YAML et la cohérence des sélecteurs ont été vérifiés en local. L'image `1.1.0`
-indiquée dans le manifeste est publiée ; le manifeste n'a pas été déployé sur un cluster.
-La base SQLite reste temporaire et n'est pas partagée entre les pods ; ce manifeste
-est une démonstration et ne garantit pas la conservation des données.
-
-Le bonus `release-please` n'est pas encore mis en place. Il faut d'abord articuler
-la création automatique du tag et de la release avec l'approbation de production.
-De plus, les événements créés avec le `GITHUB_TOKEN` standard ne déclenchent pas
-automatiquement les autres workflows : il faudra prévoir une authentification adaptée
-pour que la CI et le déploiement s'exécutent bien.
-
-Le déploiement AWS a été abandonné. Le retour arrière a été vérifié sur un runner
-GitHub temporaire.
+![Sortie de Compose, réponse de health et extrait du manifeste](captures/bonus-jour2.jpg)
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ### TP 3A – Recherche de secrets
-
-| Étape | Résultat |
-|---|---|
-| 1. Inventaire | Un exemple fictif trouvé dans l'historique avec Gitleaks. |
-| 2. Réaction | Procédure pour une vraie clé écrite ci-dessous. |
-| 3. Variables | Secrets lus depuis l'environnement ; 27 tests réussis au moment du test. |
-| 4. Gitleaks | Historique analysé et faux jeton refusé par le hook. |
-| 5. Workflows | Permissions réduites et actions fixées par SHA. |
-| 6. Dependabot | Configuré chaque semaine ; PR à observer après la fusion dans `main`. |
 
 #### 1. Inventaire
 
@@ -616,29 +354,15 @@ moment du test. Secret scanning et Push protection étaient déjà activés sur 
 
 Les workflows utilisent `permissions: {}` puis les droits utiles par job,
 `persist-credentials: false` et les SHA complets pour `checkout` et `setup-python`.
-Ils passent `actionlint` en local. La CI et Gitleaks ont aussi tourné sur la PR ;
-les workflows de déploiement n'ont pas été relancés pour cette PR.
+Les workflows passent `actionlint` en local.
 
-[dependabot.yml](.github/dependabot.yml) vérifie chaque semaine `pip`,
-`github-actions` et `docker`. Aucune PR Dependabot n'a encore été observée.
+[Dependabot](.github/dependabot.yml) vérifie chaque semaine les dépendances Python, les actions GitHub et Docker.
+J’ai relevé huit PR ouvertes, de la [n°15](https://github.com/LuBoys/vincytasks/pull/15) à la [n°22](https://github.com/LuBoys/vincytasks/pull/22), dont une pour [PyYAML](https://github.com/LuBoys/vincytasks/pull/16).
 
 ### TP 3B – Pipeline de sécurité
 
-| Étape | Ce qui a été fait | Résultat ou preuve |
-|---|---|---|
-| 7. Analyses | Ajout de Semgrep, Bandit, pip-audit et Trivy dans `security.yml` | Analyses lancées en local et sur la PR n°13. |
-| 7. SBOM | Génération d'un inventaire CycloneDX de l'image | 103 composants en local ; artefact enregistré 90 jours sur GitHub. |
-| 8. Contrôles | Secrets, Bandit, SCA et image rendus obligatoires sur `main` | PR bloquée : Bandit et l'analyse de l'image échouent. |
-
-Le workflow est configuré pour se lancer lors d'une PR vers `main`, d'un push sur
-`main`, chaque lundi à 6 h UTC ou manuellement. La planification et le lancement
-manuel seront disponibles quand le fichier sera présent sur `main`. Les jobs sont
-en parallèle. Le contrôle Semgrep n'est pas obligatoire ; Gitleaks, Bandit, l'audit
-des dépendances et l'analyse de l'image sont des contrôles bloquants.
-
-Le fichier SARIF de Semgrep est envoyé à Code scanning. J'ai utilisé
-`upload-sarif` v4 au lieu de la v3 indiquée dans le TP, car GitHub annonce la fin
-de la v3 en décembre 2026. Les actions ajoutées sont fixées à leur SHA.
+Le [workflow sécurité](.github/workflows/security.yml) lance les analyses en parallèle sur les PR vers `main`, les pushs sur `main`, le lundi à 6 h UTC ou sur demande.
+Semgrep envoie son rapport SARIF à Code scanning sans bloquer la fusion. L’inventaire local de l’image (SBOM) comptait 103 composants.
 
 #### Résultats avant les corrections 3C
 
@@ -681,17 +405,10 @@ pour le commit `e2a4aaa`, on voit :
 | Image Trivy | Échec : 11 signalements HIGH, listés dans le tableau ci-dessus. |
 
 Le [SBOM CycloneDX](https://github.com/LuBoys/vincytasks/actions/runs/50032467943/artifacts/17105281322)
-a été créé même si l'analyse de l'image a échoué. GitHub indique une expiration
-au 17/03/2027, soit 90 jours après sa création. Les résultats SARIF sont bien
-enregistrés par GitHub pour la PR ; l'affichage complet dans Security › Code
-scanning demande une connexion au compte autorisé.
+a été créé malgré l’échec du scan. GitHub le conserve 90 jours.
 
-La règle de `main` demande maintenant `Secrets (gitleaks)`, `bandit`, `sca` et
-`image`, en plus de Ruff et des deux tests Python déjà obligatoires. La relecture
-et les autres protections restent en place. La fusion est bloquée jusqu'à la
-correction des contrôles rouges et l'approbation demandée. Comme le nouveau workflow
-est encore dans la branche de la PR, une autre PR qui ne contient pas ce workflow
-ne pourra pas produire ces nouveaux contrôles requis avant son intégration.
+Sur `main`, Gitleaks, Bandit, SCA et le scan de l’image sont obligatoires en plus de Ruff et des deux tests Python.
+La [PR n°13](https://github.com/LuBoys/vincytasks/pull/13) était donc bloquée.
 
 ![CI de la PR n°13 : Ruff et les deux versions de Python réussis](captures/jour3-ci-pr13.jpg)
 
@@ -730,11 +447,6 @@ revérifier. La CI ignore les alertes sans correctif. Le
 
 ![Sorties des tests de sécurité avant et après correction](captures/jour3-tests-securite.jpg)
 
-Pour les bonus, CodeQL trouve 3 alertes sur la copie ancienne et 0 sur le code
-corrigé ; Semgrep en trouve 16 puis 0. Les deux outils n'analysent pas exactement
-les mêmes fichiers ni les mêmes règles. La règle Semgrep `debug=True` a été testée.
-Le [résumé des analyses](captures/jour3-codeql-resultats.txt) contient le détail.
-
 Sur la [PR n°14](https://github.com/LuBoys/vincytasks/pull/14), les
 [contrôles de sécurité](https://github.com/LuBoys/vincytasks/actions/runs/50072271949)
 du commit `0273ae9` passent. CodeQL et Semgrep ne trouvent aucune alerte.
@@ -744,12 +456,7 @@ est conservé 90 jours.
 
 ![Contrôles de sécurité réussis sur la PR n°14](captures/jour3-securite-pr14.jpg)
 
-Cosign est préparé pour signer avec OIDC et vérifier avant déploiement et retour
-arrière. Un [test local](captures/jour3-cosign-local.txt) avec une clé temporaire
-accepte une signature valide et refuse un contenu modifié. Ce test, sans journal
-de transparence, ne vérifie pas OIDC ; le workflow utilise la vérification normale.
-Les anciennes images non signées seront refusées. La signature OIDC reste à
-tester lors d'un prochain déploiement.
+#### Matrice de conformité PSSI
 
 | Règle | Contrôle automatique | Où | Preuve | Limite ou suite |
 |---|---|---|---|---|
@@ -757,11 +464,24 @@ tester lors d'un prochain déploiement.
 | R2 Revue | Approbation requise | Règle de `main` et environnement `production` | Réglages GitHub | Vérifier aussi l'origine des tags de déploiement. |
 | R3 Vulnérabilités | pip-audit et Trivy | Jobs `sca` et `image` | Résultats locaux | Une alerte ARM reste ; Trivy ignore celles sans correctif dans la CI. |
 | R4 Analyse du code | Bandit, Semgrep, CodeQL | Workflow sécurité | PR n°14 et rapports locaux | Semgrep et CodeQL ne sont pas des contrôles obligatoires. |
-| R5 Image | Utilisateur non root et Trivy | Dockerfile et job `image` | Image locale testée | Le scan de PR ne garantit pas chaque image publiée par tag. |
-| R6 SBOM | Génération CycloneDX | Job `image` | Artefact de la PR n°14 | À relier à chaque image réellement publiée. |
+| R5 Image | Utilisateur non root et Trivy | Dockerfile et job `image` | Image locale testée | Le CD peut publier une image avant la fin du scan. |
+| R6 SBOM | Génération CycloneDX | Job `image` | Artefact de la PR n°14 | Le SBOM décrit l’image de test. Il manque un SBOM par version publiée. |
 | R7 Permissions | Droits par job et secret d'environnement | Workflows et GitHub | Fichiers et réglages | Les droits restent à vérifier régulièrement. |
 | R8 Exceptions | Non couverte | `.trivyignore` commenté | Validation en attente | Faire valider par le responsable et limiter à 30 jours. |
 | R9 Tests dynamiques | Non couverte | Aucun job DAST | Aucune preuve | Ajouter un contrôle DAST en recette. |
 | R10 Conservation | Conservation 90 jours | Réglage Actions et artefact SBOM | Réglage GitHub et artefact | Vérifier le réglage de conservation régulièrement. |
 
-## Jour 4 – DAST, non-régression, performance du pipeline
+#### Bonus – CodeQL, Semgrep et Cosign
+
+| Analyse locale | Ancienne copie | Après correction |
+|---|---:|---:|
+| CodeQL (`security-extended`) | 3 alertes | 0 |
+| Semgrep | 16 alertes | 0 |
+
+CodeQL a signalé la recherche SQL, le mode debug et l’import YAML. Semgrep a aussi analysé les fichiers de configuration. [Détail des résultats](captures/jour3-codeql-resultats.txt).
+
+J’ai testé [ma règle Semgrep](.semgrep/debug.yml) sur deux versions de `wsgi.py`. Seule la copie de `v1.1.0`, appelée `ancien.py`, a déclenché l’alerte `debug=True`.
+
+[Cosign a signé l’image avec OIDC](https://github.com/LuBoys/vincytasks/actions/runs/50089061635). La vérification a réussi avant le démarrage en recette. Le [test local](captures/jour3-cosign-local.txt) a aussi rejeté un fichier modifié.
+
+![Extraits des résultats de Semgrep et de GitHub CLI](captures/bonus-jour3.jpg)
