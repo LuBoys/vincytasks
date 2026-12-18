@@ -1,0 +1,5 @@
+bandit	UNKNOWN STEP	2026-12-17T10:38:37.9262839Z >> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+bandit	UNKNOWN STEP	2026-12-17T10:38:37.9263441Z    Severity: Medium   Confidence: Medium
+bandit	UNKNOWN STEP	2026-12-17T10:38:37.9265744Z    Location: ./wsgi.py:6:17
+bandit	UNKNOWN STEP	2026-12-17T10:38:37.9266438Z 6	    app.run(host="0.0.0.0", port=8000, debug=True)
+bandit	UNKNOWN STEP	2026-12-17T10:38:37.9472304Z ##[error]Process completed with exit code 1.

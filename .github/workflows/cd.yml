@@ -6,6 +6,9 @@ on:
     tags: ["v*.*.*"]
 
 permissions: {}
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   image:

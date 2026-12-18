@@ -485,3 +485,97 @@ J’ai testé [ma règle Semgrep](.semgrep/debug.yml) sur deux versions de `wsgi
 [Cosign a signé l’image avec OIDC](https://github.com/LuBoys/vincytasks/actions/runs/50089061635). La vérification a réussi avant le démarrage en recette. Le [test local](captures/jour3-cosign-local.txt) a aussi rejeté un fichier modifié.
 
 ![Extraits des résultats de Semgrep et de GitHub CLI](captures/bonus-jour3.jpg)
+
+## Jour 4 – DAST et performance
+
+### Étape 1 – DAST avec ZAP
+
+ZAP est un outil qui teste le site pendant qu’il fonctionne. Il envoie des demandes au site et regarde ses réponses pour trouver des problèmes de sécurité.
+
+Dans le workflow, Docker construit et démarre VinciTasks sur la machine temporaire de GitHub. Le workflow attend que `/health` réponde, puis envoie une demande `POST /tasks` pour créer une tâche de test. ZAP peut alors analyser l’application.
+
+
+Le [workflow DAST](.github/workflows/dast.yml) démarre une recette temporaire après un CD réussi. Il crée une tâche, puis ZAP analyse `/tasks`. Le lancement manuel est aussi possible. Les rapports HTML et JSON sont archivés par GitHub Actions.
+
+Les règles viennent de [zap-rules.tsv](zap-rules.tsv).
+
+| Règle | Choix | Pourquoi |
+|---|---|---|
+| 10021 | FAIL | Sans `nosniff`, le navigateur peut interpréter un contenu avec un mauvais type. |
+| 10038 | WARN | La politique CSP limite les sources autorisées. À vérifier avant de la rendre bloquante. |
+| 10049 | IGNORE | Une réponse non stockable n’est pas une faille à bloquer. Le cache sera vérifié à l’étape 2. |
+
+En local, ZAP a terminé avec **0 FAIL, 4 WARN, 1 IGNORE et 63 PASS**. Les [rapports HTML](captures/jour4-zap-rapport.html) et [JSON](captures/jour4-zap-rapport.json) viennent de ce scan. Le spider a aussi visité la page d’accueil.
+
+| Alerte observée | Décision | Justification |
+|---|---|---|
+| 10055 CSP | WARN | Une directive manque. À corriger pour limiter les sources. |
+| 90004 COEP, COOP, CORP | WARN | Les en-têtes d’isolation sont absents. Vérifier les besoins de la page. |
+| 10063 Permissions Policy | WARN | Les permissions du navigateur ne sont pas limitées. |
+| 10031 Attribut HTML contrôlable | WARN | Vérifier l’échappement des données affichées. |
+| 10049 Cache | IGNORE | Le stockage en cache seul ne prouve pas une faille. |
+
+La règle 10021 reste en FAIL si l’en-tête `nosniff` manque. La règle 10038 reste en WARN pour la CSP absente. La PSSI R9 demande un scan avant production. Le workflow GitHub reste à lancer sur le dépôt pour vérifier son déclenchement et l’archive.
+
+### Étape 2 – En-têtes de sécurité
+
+Les en-têtes `nosniff` et CSP existaient déjà dans [app/__init__.py](app/__init__.py). J’ai ajouté `Cache-Control: no-store` et mis `default-src 'none'` dans la CSP. Les scripts et styles du site restent autorisés.
+
+Les [tests des en-têtes](tests/test_en_tetes.py) passent sur quatre routes, dont une réponse 404. Les 35 tests du projet et Ruff passent en local.
+
+Le nouveau [rapport ZAP HTML](captures/jour4-zap-entetes.html) et le [JSON](captures/jour4-zap-entetes.json) donnent **0 FAIL, 4 WARN, 1 IGNORE et 63 PASS**. Les avertissements restants concernent la CSP, les en-têtes d’isolation, les permissions et un attribut HTML à vérifier.
+
+### Étape 3 – Comprendre le marqueur du test IAST
+
+Un marqueur est un texte spécial comme `ZZTAINTZZ`. Le test fourni envoie ce texte comme donnée de test. Une sonde regarde les requêtes SQL. Si le marqueur se retrouve dans le texte de la requête SQL, elle signale un risque. Quand la valeur est passée séparément comme paramètre, la sonde ne signale rien.
+
+Le [test fourni](tests/test_iast.py) a été ajouté. Sur une copie avec les anciennes routes, la recherche échoue. Sur le code actuel, les trois tests IAST passent. Les 38 tests du projet et Ruff passent aussi.
+
+![Test IAST sur les anciennes routes](captures/jour4-iast-ancien.png)
+
+![Tests IAST et en-têtes réussis](captures/jour4-tests-ok.png)
+
+### Étape 4 – Performance du pipeline
+
+| Workflow | Durée avant | Optimisation | Durée après sur GitHub |
+|---|---|---|---|
+| CI | [48 s](https://github.com/LuBoys/vincytasks/actions/runs/50272947101) | Aucune | À mesurer |
+| Sécurité | [56 s](https://github.com/LuBoys/vincytasks/actions/runs/50272947161) | Annuler les anciennes analyses de la même branche | À mesurer |
+| CD | [15 min 02 s](https://github.com/LuBoys/vincytasks/actions/runs/49826981507) | Cache Docker déjà présent | À mesurer |
+| DAST | Non disponible sur la branche principale | Cache Docker et limite de 30 min | À mesurer |
+
+Les durées sont calculées entre le début et la dernière mise à jour des exécutions retenues. Elles peuvent inclure une attente d’approbation. Le workflow DAST utilise un cache Docker pour éviter de reconstruire les mêmes couches. La sécurité annule une ancienne exécution si une nouvelle démarre sur la même branche.
+
+En local, une construction sans cache a pris 31,2 s, puis 3,7 s avec cache, soit 27,5 s de moins. Le test utilise un cache local Buildx. Les durées GitHub après modification restent à mesurer après lancement.
+
+![Durées de la mesure Docker locale](captures/jour4-cache-durees.png)
+
+### Étape 5 – Indicateurs DORA et SLO
+
+La commande `python scripts/dora.py --jours 7` utilise GitHub CLI pour lire les exécutions du dépôt. La sortie du 18 décembre est conservée [ici](captures/jour4-dora-sortie.txt).
+
+![Sortie du script DORA dans le terminal](captures/jour4-resultat-dora.png)
+
+Le script compte 6 CD réussis, soit 0,86 par jour. Le délai médian est d’environ 11,9 min. Il affiche 17 % d’échecs avec 1 rollback de 18 min. Sur 48 CI, la médiane est de 0,6 min, le p95 de 1,1 min et le taux de succès de 96 %. Le SLO de 10 min est respecté.
+
+Un CD réussi ne prouve pas toujours qu’une version a été livrée à des utilisateurs. Un rollback de test est compté comme un échec. La durée du rollback ne mesure pas toute la durée de l’incident. Sept jours donnent aussi peu de recul. Pour une vraie équipe, il faudrait compter les mises en production réelles, relier les incidents aux versions et suivre le SLO sur une période plus longue.
+
+### Étape 6 – Analyse d’un échec réel
+
+Le [job Bandit en échec](https://github.com/LuBoys/vincytasks/actions/runs/50033475406/job/154236959080) du workflow Sécurité a signalé B104 dans `wsgi.py`, ligne 6. Le job image a aussi échoué dans cette exécution. Nous analysons Bandit ici. [Extrait du journal](captures/jour4-bandit-erreur.txt).
+
+![Job Bandit en échec sur GitHub](captures/jour4-bandit-echec-github.png)
+
+Les cinq pourquoi
+
+1. Pourquoi le job échoue ? Bandit signale B104 et renvoie le code 1.
+2. Pourquoi B104 ? Le serveur écoute sur toutes les interfaces réseau.
+3. Pourquoi ? Le serveur de développement utilise `host="0.0.0.0"`.
+4. Pourquoi ce réglage pose problème ? Le serveur de développement est exposé sur le réseau et `debug=True` est aussi activé.
+5. Pourquoi cela a-t-il pu rester ? Les tests de départ ne vérifiaient pas ces deux options.
+
+Le composant en cause était la configuration de `wsgi.py`. Le [commit de correction](https://github.com/LuBoys/vincytasks/commit/0aa8fdb56203a633d29310b74b2943a4246a9b0e) limite le serveur à `127.0.0.1` et met `debug=False`. Les tests de `tests/test_security.py` vérifient ces options. Les 6 tests de ce fichier passent en local.
+
+![Job Bandit réussi sur GitHub](captures/jour4-bandit-corrige-github.png)
+
+Le [job Bandit après correction](https://github.com/LuBoys/vincytasks/actions/runs/50089061619/job/154430027972) réussit. La raison historique du choix initial du réglage réseau reste inconnue.
