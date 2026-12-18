@@ -544,7 +544,7 @@ Le [test fourni](tests/test_iast.py) a été ajouté. Sur une copie avec les anc
 | CD | [15 min 02 s](https://github.com/LuBoys/vincytasks/actions/runs/49826981507) | Cache Docker déjà présent | À mesurer |
 | DAST | Non disponible sur la branche principale | Cache Docker et limite de 30 min | À mesurer |
 
-Les durées sont calculées entre le début et la dernière mise à jour des exécutions retenues. Elles peuvent inclure une attente d’approbation. Le DAST local utilise un cache Docker pour éviter de reconstruire les mêmes couches. La sécurité annule une ancienne exécution si une nouvelle démarre sur la même branche.
+Les durées sont calculées entre le début et la dernière mise à jour des exécutions retenues. Elles peuvent inclure une attente d’approbation. Le workflow DAST utilise un cache Docker pour éviter de reconstruire les mêmes couches. La sécurité annule une ancienne exécution si une nouvelle démarre sur la même branche.
 
 En local, une construction sans cache a pris 31,2 s, puis 3,7 s avec cache, soit 27,5 s de moins. Le test utilise un cache local Buildx. Les durées GitHub après modification restent à mesurer après lancement.
 
@@ -554,11 +554,11 @@ En local, une construction sans cache a pris 31,2 s, puis 3,7 s avec cache, soit
 
 La commande `python scripts/dora.py --jours 7` utilise GitHub CLI pour lire les exécutions du dépôt. La sortie du 18 décembre est conservée [ici](captures/jour4-dora-sortie.txt).
 
-![Sortie enregistrée du script DORA](captures/jour4-dora-resultat.png)
+![Sortie du script DORA dans le terminal](captures/jour4-resultat-dora.png)
 
 Le script compte 6 CD réussis, soit 0,86 par jour. Le délai médian est d’environ 11,9 min. Il affiche 17 % d’échecs avec 1 rollback de 18 min. Sur 48 CI, la médiane est de 0,6 min, le p95 de 1,1 min et le taux de succès de 96 %. Le SLO de 10 min est respecté.
 
-Un CD réussi ne prouve pas toujours qu’une version a été livrée à des utilisateurs. Un rollback de test est compté comme un échec. La durée du rollback ne mesure pas toute la durée de l’incident. Pour une vraie équipe, il faudrait compter les mises en production réelles et relier les incidents aux versions.
+Un CD réussi ne prouve pas toujours qu’une version a été livrée à des utilisateurs. Un rollback de test est compté comme un échec. La durée du rollback ne mesure pas toute la durée de l’incident. Sept jours donnent aussi peu de recul. Pour une vraie équipe, il faudrait compter les mises en production réelles, relier les incidents aux versions et suivre le SLO sur une période plus longue.
 
 ### Étape 6 – Analyse d’un échec réel
 
