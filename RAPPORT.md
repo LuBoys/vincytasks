@@ -519,3 +519,48 @@ Les en-têtes `nosniff` et CSP existaient déjà dans [app/__init__.py](app/__in
 Les [tests des en-têtes](tests/test_en_tetes.py) passent sur quatre routes, dont une réponse 404. Les 35 tests du projet et Ruff passent en local.
 
 Le nouveau [rapport ZAP HTML](captures/jour4-zap-entetes.html) et le [JSON](captures/jour4-zap-entetes.json) donnent **0 FAIL, 4 WARN, 1 IGNORE et 63 PASS**. Les avertissements restants concernent la CSP, les en-têtes d’isolation, les permissions et un attribut HTML à vérifier.
+
+### Etape 3 - IAST pédagogique
+
+## Test IAST : version vulnérable puis version corrigée
+
+## 1. Restaurer le code de départ
+
+```bash
+git show f90a587:app/routes.py > app/routes.py
+```
+
+Cette commande récupère le fichier `app/routes.py` tel qu'il était dans le commit `f90a587` (le code de départ) et le remplace dans le dossier de travail. Cela permet de tester l'application avec son ancienne version, avant les corrections de sécurité.
+
+## 2. Lancer le test sur le code de départ
+
+```bash
+pytest tests/test_iast.py
+```
+
+Cette commande lance le test IAST sur le code de départ. Le test doit échouer si des injections SQL sont présentes, car le marqueur est directement intégré dans certaines requêtes SQL.
+
+## 3. Restaurer la version corrigée
+
+```bash
+git checkout 95ecc35 -- app/routes.py
+```
+
+Cette commande restaure uniquement le fichier `app/routes.py` depuis le commit `95ecc35`, correspondant à la version corrigée du projet. Les autres fichiers ne sont pas modifiés.
+
+## 4. Relancer le test sur la version corrigée
+
+```bash
+pytest tests/test_iast.py
+```
+
+## Avant:
+
+![IAST échoué](captures/jour4-iast-echoue.png)
+
+## Après:
+
+![IAST passé](captures/jour4-iast-bon.png)
+
+
+Je relance le test IAST sur la version corrigée pour vérifier que les injections SQL ont été corrigées. Cette fois, les tests doivent réussir.
