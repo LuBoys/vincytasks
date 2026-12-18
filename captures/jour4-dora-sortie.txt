@@ -1,0 +1,10 @@
+=== Indicateurs DORA sur 7 jours ===
+Fréquence de déploiement : 6, soit 0.86 par jour
+Délai de mise en production : médiane 11.899999999999999 min
+Taux d'échec des changements : 17 % (1 rollback(s))
+Temps de restauration (rollback) : médiane 18.0 min
+
+=== Performance de la CI (48 exécutions) ===
+Durée médiane : 0.6 min, p95 : 1.1 min
+Taux de succès : 96 %
+SLO 95 % des CI < 10 min : respecté
