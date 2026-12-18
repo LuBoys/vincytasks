@@ -563,4 +563,45 @@ pytest tests/test_iast.py
 ![IAST passé](captures/jour4-iast-bon.png)
 
 
-Je relance le test IAST sur la version corrigée pour vérifier que les injections SQL ont été corrigées. Cette fois, les tests doivent réussir.
+On relance le test IAST sur la version corrigée pour vérifier que les injections SQL ont été corrigées. Cette fois, les tests doivent réussir.
+
+### Etape 5 - Indicateurs DORA et SLO
+
+## 1. Exécution du script
+
+On s'est d'abord connecté à GitHub avec :
+
+```bash
+gh auth login
+```
+
+Puis on a exécuté le script pour récupérer les indicateurs des sept derniers jours :
+
+```bash
+python scripts/dora.py --jours 7
+```
+
+## 2. Résultats obtenus
+
+![Résultat DORA](captures/jour4-resultat-dora.png)
+
+## 3. Analyse et critique
+
+Sur les sept derniers jours, le projet a enregistré 6 déploiements, soit environ 0,86 par jour. Le délai médian de mise en production est de 11,9 minutes. Le taux d'échec des changements est de 17 %, avec un rollback. Le temps médian de restauration après rollback est de 18 minutes.
+
+Concernant la CI, le script a analysé 48 exécutions. La durée médiane est de 0,6 minute et le 95e percentile (p95) est de 1,1 minute. Le taux de succès est de 96 %. Le SLO fixé à 95 % des exécutions de CI en moins de 10 minutes est donc respecté.
+
+## 4. Limites et hypothèses du script
+
+Le script fait plusieurs hypothèses pour calculer les indicateurs :
+
+- **Déploiement** : il considère certains événements GitHub comme des déploiements. Pourtant, une fusion de Pull Request ou une publication de release ne signifie pas forcément que l'application est réellement déployée en production.
+- **Échec** : il utilise les rollbacks pour identifier les changements ayant échoué. Cependant, tous les incidents ne provoquent pas nécessairement un rollback. Un pipeline en échec ne signifie pas non plus forcément qu'un déploiement a échoué.
+- **Temps de restauration** : il mesure le temps entre les événements associés au rollback, mais cela ne correspond pas toujours au temps réel nécessaire pour rétablir le service.
+- **Période d'analyse** : sept jours peuvent être insuffisants pour obtenir des indicateurs représentatifs, surtout pour un projet avec peu de déploiements.
+
+Ces hypothèses sont acceptables pour un exercice pédagogique, mais elles restent simplifiées pour une utilisation professionnelle.
+
+Dans une vraie équipe, il faudrait connecter les indicateurs aux outils de CI/CD et de supervision afin de récupérer les véritables déploiements en production et les incidents rencontrés. Il faudrait également mesurer le temps entre la détection d'un incident et le rétablissement du service, et analyser les résultats sur une période plus longue.
+
+Enfin, le SLO de la CI devrait être défini avec l'équipe selon ses besoins. Il faudrait aussi suivre régulièrement son respect pour détecter les dégradations de performance.
