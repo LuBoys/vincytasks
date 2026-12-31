@@ -1,6 +1,6 @@
 #partie build
 
-FROM python:3.12-alpine3.25 AS build
+FROM python:3.15-alpine3.25 AS build
 
 WORKDIR /app
 COPY requirements.txt .
@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 
 #partie run
-FROM python:3.12-alpine3.25 AS runtime
+FROM python:3.15-alpine3.25 AS runtime
 
 ARG APP_VERSION=0.1.0
 ENV APP_VERSION=${APP_VERSION} \
